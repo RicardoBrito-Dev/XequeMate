@@ -13,6 +13,7 @@ const NAV = {
     ['/agenda', 'Agenda', 'agenda'],
     ['/eps', 'EPs', 'eps'],
     ['/pessoas', 'Pessoas', 'pessoas'],
+    ['/servicos', 'Serviços', 'servicos'],
     ['/configuracoes', 'Ajustes', 'config'],
     ['/perfil', 'Meu perfil', 'perfil'],
   ],
@@ -21,12 +22,14 @@ const NAV = {
     ['/agenda', 'Agenda', 'agenda'],
     ['/eps', 'EPs', 'eps'],
     ['/pessoas', 'Pessoas', 'pessoas'],
+    ['/servicos', 'Serviços', 'servicos'],
     ['/perfil', 'Meu perfil', 'perfil'],
   ],
   artist: [
     ['/painel', 'Meu painel', 'painel'],
     ['/agenda', 'Agenda', 'agenda'],
     ['/eps', 'EPs', 'eps'],
+    ['/servicos', 'Serviços', 'servicos'],
     ['/perfil', 'Meu perfil', 'perfil'],
   ],
 };

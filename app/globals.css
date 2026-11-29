@@ -1575,3 +1575,15 @@ button.tchip:hover:not(:disabled) { background: var(--line2); }
 .wave-c .av { width: 100%; height: 100%; font-size: 8px; }
 .wave-c:hover { transform: scale(1.15); z-index: 2; }
 @media (max-width: 560px) { .pbtn { width: 44px; height: 44px; } }
+
+/* ---------- serviços ---------- */
+.svc-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.svc-card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 18px; padding: 14px 0; border-top: 1px solid var(--line); }
+.svc-card:first-child { border-top: 0; }
+.svc-card.paused { opacity: 0.6; }
+.svc-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.svc-main .pill { align-self: flex-start; }
+.svc-price { display: flex; flex-direction: column; align-items: flex-end; }
+.svc-act { display: flex; gap: 6px; }
+.svc-card .confirm, .svc-card .err { grid-column: 1 / -1; }
+@media (max-width: 700px) { .svc-card { grid-template-columns: 1fr auto; } .svc-act { grid-column: 1 / -1; } }

@@ -28,7 +28,7 @@ export default async function AgendaPage({ searchParams }) {
 
   // Tudo de uma vez: configurações, sessões da semana e os dados da janela "Nova sessão"
   const cfgQuery = supabase.from('settings').select('open_hour, close_hour').single();
-  const svcQuery = supabase.from('services').select('id, name, price_per_hour').eq('active', true).order('sort');
+  const svcQuery = supabase.from('services').select('*').eq('active', true).order('sort');
   const none = Promise.resolve({ data: [] });
   const artistsQuery = team ? supabase.from('profiles').select('id, name, stage_name').eq('active', true).order('stage_name') : none;
   const staffQuery = team ? supabase.from('profiles').select('id, name').in('role', ['admin', 'staff']).eq('active', true).order('name') : none;
@@ -46,7 +46,7 @@ export default async function AgendaPage({ searchParams }) {
       staffQuery,
     ]);
     cfg = c;
-    services = sv.data || [];
+    services = (sv.data || []).filter((x) => !x.unit || x.unit === 'hora');
     artists = ar.data || [];
     staff = st.data || [];
     blocks = (data || []).map((b) => ({ ...b, own: true }));
@@ -58,7 +58,7 @@ export default async function AgendaPage({ searchParams }) {
       svcQuery,
     ]);
     cfg = c;
-    services = sv.data || [];
+    services = (sv.data || []).filter((x) => !x.unit || x.unit === 'hora');
     const mineIds = new Set((mine || []).map((b) => b.id));
     blocks = [...(mine || []).map((b) => ({ ...b, own: true })), ...(busy || []).filter((b) => !mineIds.has(b.id)).map((b) => ({ ...b, own: false }))];
   }
