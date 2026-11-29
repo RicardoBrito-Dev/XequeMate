@@ -1587,3 +1587,31 @@ button.tchip:hover:not(:disabled) { background: var(--line2); }
 .svc-act { display: flex; gap: 6px; }
 .svc-card .confirm, .svc-card .err { grid-column: 1 / -1; }
 @media (max-width: 700px) { .svc-card { grid-template-columns: 1fr auto; } .svc-act { grid-column: 1 / -1; } }
+
+/* ---------- compartilhar ---------- */
+.share-box { display: flex; flex-direction: column; gap: 12px; margin: 14px 0; }
+.share-link { display: flex; gap: 8px; }
+.share-link input { flex: 1; min-width: 0; font-family: var(--f-mono); font-size: 12px; }
+.share-foot { display: flex; gap: 8px; flex-wrap: wrap; }
+.pub { min-height: 100vh; display: flex; justify-content: center; padding: 28px 16px 48px; background: var(--bg); }
+.pub-card { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 22px; }
+.pub-head { display: flex; gap: 20px; align-items: flex-end; }
+.pub-head h1 { margin: 4px 0 2px; font-size: clamp(26px, 6vw, 40px); }
+.pub-cover { flex: none; width: clamp(120px, 30vw, 220px); aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); display: flex; align-items: flex-end; padding: 0; }
+.pub-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pub-cover span { padding: 12px; font-weight: 600; }
+.pub-notes { color: var(--muted); max-width: 46ch; }
+.pub-player { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.pub-player .player { border: 0; padding: 0; }
+.pub-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.pub-list li { display: flex; align-items: center; border-top: 1px solid var(--line); padding-right: 8px; }
+.pub-list li:first-child { border-top: 0; }
+.pub-list li.on { background: rgba(111, 207, 159, 0.07); }
+.pub-row { flex: 1; min-width: 0; display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pub-n { font-family: var(--f-mono); color: var(--muted); display: grid; place-items: center; }
+.pub-list li.on .pub-n { color: var(--accent); }
+.pub-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pub-d { color: var(--muted); font-size: 13px; }
+.pub-foot { text-align: center; color: var(--dim); font-size: 13px; }
+.pub-empty { text-align: center; align-items: center; padding-top: 12vh; }
+@media (max-width: 560px) { .pub-head { flex-direction: column; align-items: flex-start; } }
