@@ -510,7 +510,7 @@ function Wave({ peaks, cur, total, disabled, onSeek, comments, onPick }) {
     g.clearRect(0, 0, w, H);
     const css = getComputedStyle(c);
     const on = css.getPropertyValue('--accent').trim() || '#6fcf9f';
-    const off = css.getPropertyValue('--line2').trim() || '#2c4a3c';
+    const off = css.getPropertyValue('--muted').trim() || '#7fa08f';
     const data = peaks || fake;
     const bar = 3;
     const gap = 2;
@@ -520,8 +520,9 @@ function Wave({ peaks, cur, total, disabled, onSeek, comments, onPick }) {
       const v = data[Math.min(data.length - 1, Math.floor((i / count) * data.length))] / 100;
       const h = Math.max(3, v * (H - 6));
       const x = i * (bar + gap);
-      g.globalAlpha = peaks ? 1 : 0.35;
-      g.fillStyle = (i + 0.5) / count <= frac && peaks ? on : off;
+      const played = (i + 0.5) / count <= frac;
+      g.globalAlpha = !peaks ? 0.25 : played ? 1 : 0.4;
+      g.fillStyle = played && peaks ? on : off;
       g.beginPath();
       g.roundRect(x, mid - h / 2, bar, h, 1.5);
       g.fill();
@@ -651,7 +652,9 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
       let p = null;
       try {
         p = (await getWaveform(ver.id))?.peaks;
-      } catch {}
+      } catch (e) {
+        console.error('[onda] getWaveform', e?.message);
+      }
       if (!p && src && (!ver.size_bytes || ver.size_bytes <= PEAK_MAX)) {
         try {
           const res = await fetch(src);
@@ -659,7 +662,9 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
             p = await peaksFromBuffer(await res.arrayBuffer());
             saveWaveform(ver.id, p).catch(() => {});
           }
-        } catch {}
+        } catch (e) {
+          console.error('[onda] gerar', e?.message);
+        }
       }
       if (p && alive) {
         wf.current[ver.id] = p;
