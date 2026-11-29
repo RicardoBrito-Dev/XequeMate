@@ -124,6 +124,36 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
     });
   };
 
+  // Arrastar ou escolher vários áudios: cada arquivo vira uma faixa, com o nome do arquivo
+  const [queue, setQueue] = useState([]);
+  const [dropOver, setDropOver] = useState(false);
+  const patchQ = (i, v) => setQueue((q) => q.map((x, k) => (k === i ? { ...x, ...v } : x)));
+  async function addFiles(fileList) {
+    setErr('');
+    const all = [...(fileList || [])].sort((a, b) => a.name.localeCompare(b.name, 'pt', { numeric: true }));
+    const good = all.filter((f) => AUDIO_RE.test(f.name) && f.size > 0 && f.size <= MAX_AUDIO);
+    const bad = all.filter((f) => !good.includes(f));
+    if (bad.length) setErr(`Ignorei ${bad.length} arquivo${bad.length > 1 ? 's' : ''} que não ${bad.length > 1 ? 'são' : 'é'} áudio (ou passa de 600 MB): ${bad.slice(0, 3).map((f) => f.name).join(', ')}${bad.length > 3 ? '…' : ''}`);
+    if (!good.length) return;
+    setQueue(good.map((f) => ({ name: f.name, phase: 'Na fila', pct: 0, error: '' })));
+    let first = null;
+    for (let i = 0; i < good.length; i += 1) {
+      const f = good[i];
+      try {
+        patchQ(i, { phase: 'Criando faixa…' });
+        const t = await addTrack(ep.id, titleFromFile(f.name));
+        if (t?.error) throw new Error(t.error);
+        first = first || t.id;
+        await sendAudio(t.id, f, {}, (phase, pct) => patchQ(i, { phase, pct }));
+        patchQ(i, { phase: 'Pronto', pct: 100 });
+      } catch (e) {
+        patchQ(i, { phase: '', error: e.message || 'Falhou' });
+      }
+    }
+    if (first) setSelId(first);
+    setTimeout(() => setQueue((q) => q.filter((x) => x.error)), 2500);
+  }
+
   const totalDur = tracks.reduce((s, t) => {
     const v = versOf(t.id).find((x) => x.id === t.current_version_id);
     return s + (v?.duration_sec || 0);
@@ -170,7 +200,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
         <section className="card tl">
           <div className="card-h">
             <h2>Faixas</h2>
-            <span className="muted small">Arraste para mudar a ordem</span>
+            <span className="muted small">Arraste as faixas para ordenar</span>
           </div>
           <div className="tracklist">
             {tracks.length ? (
@@ -227,8 +257,52 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
               <p className="empty">Nenhuma faixa ainda. Adicione a primeira abaixo.</p>
             )}
           </div>
+          <label
+            className={`quick ${dropOver ? 'over' : ''} ${!r2 ? 'off' : ''}`}
+            onDragOver={(e) => {
+              if (!r2 || !e.dataTransfer.types.includes('Files')) return;
+              e.preventDefault();
+              setDropOver(true);
+            }}
+            onDragLeave={() => setDropOver(false)}
+            onDrop={(e) => {
+              setDropOver(false);
+              if (!r2 || !e.dataTransfer.files?.length) return;
+              e.preventDefault();
+              addFiles(e.dataTransfer.files);
+            }}
+          >
+            <Icon name="upload" size={22} />
+            <b>Arraste os áudios aqui</b>
+            <span>{r2 ? 'ou clique para escolher. Cada arquivo vira uma faixa, com o nome do arquivo.' : 'Disponível quando o armazenamento (R2) estiver ligado.'}</span>
+            <input
+              type="file"
+              multiple
+              accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aif,.aiff,.wma"
+              disabled={!r2 || queue.some((q) => q.phase && q.phase !== 'Pronto')}
+              onChange={(e) => {
+                addFiles(e.target.files);
+                e.target.value = '';
+              }}
+            />
+          </label>
+          {queue.length ? (
+            <ul className="qlist">
+              {queue.map((q, i) => (
+                <li key={i} className={q.error ? 'bad' : q.phase === 'Pronto' ? 'ok' : ''}>
+                  <span className="qn">{q.name}</span>
+                  <span className="qs">{q.error ? q.error : q.phase === 'Enviando…' ? `${q.pct}%` : q.phase}</span>
+                  {q.phase === 'Enviando…' ? (
+                    <div className="prog">
+                      <i style={{ width: `${q.pct}%` }} />
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <form className="addtrack" onSubmit={submitTrack}>
-            <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Nome da nova faixa" maxLength={120} aria-label="Nome da nova faixa" />
+            <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ou crie uma faixa só com o nome" maxLength={120} aria-label="Nome da nova faixa" />
             <button className="btn pri sm" disabled={!newTitle.trim()}>
               <Icon name="plus" size={14} />
               Adicionar
@@ -262,6 +336,39 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
       {editing ? <EditEp ep={ep} onClose={() => setEditing(false)} /> : null}
     </>
   );
+}
+
+// ---------------------------------------------------------------- envio de áudio
+
+const AUDIO_RE = /\.(wav|mp3|m4a|aac|flac|ogg|aif|aiff|wma)$/i;
+const MAX_AUDIO = 600 * 1024 * 1024;
+
+// "01 - minha_musica (mix final).wav" -> "Minha musica (mix final)"
+function titleFromFile(name) {
+  let t = name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
+  t = t.replace(/^\s*\d{1,2}\s*[-._)]\s*/, '').replace(/\s+/g, ' ').trim();
+  if (!t) t = name.replace(/\.[^.]+$/, '');
+  return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 120);
+}
+
+// Envia o arquivo direto ao R2 e registra como nova versão da faixa
+async function sendAudio(trackId, file, { label = '', notes = '' } = {}, onPhase = () => {}) {
+  onPhase('Preparando…', 0);
+  const s = await startUpload(trackId, file.name, file.size);
+  if (s.error) throw new Error(s.error);
+  const duration = await readDuration(file);
+  await new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', s.url);
+    x.upload.onprogress = (e) => e.lengthComputable && onPhase('Enviando…', Math.round((e.loaded / e.total) * 100));
+    x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error(`O armazenamento recusou o envio (código ${x.status}). Confira a regra de acesso (CORS) do bucket.`)));
+    x.onerror = () => reject(new Error('Falha no envio. Confira a internet e a regra de acesso (CORS) do bucket no R2.'));
+    x.send(file);
+  });
+  onPhase('Salvando…', 100);
+  const r = await registerVersion({ trackId, key: s.key, fileName: file.name, size: file.size, mime: file.type, duration, label, notes });
+  if (r.error) throw new Error(r.error);
+  return r.id;
 }
 
 // ---------------------------------------------------------------- capa
@@ -419,25 +526,11 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
     if (!file) return;
     setErr('');
     try {
-      setUp({ phase: 'Preparando…', pct: 0, name: file.name });
-      const s = await startUpload(track.id, file.name, file.size);
-      if (s.error) throw new Error(s.error);
-      const duration = await readDuration(file);
-      await new Promise((resolve, reject) => {
-        const x = new XMLHttpRequest();
-        x.open('PUT', s.url);
-        x.upload.onprogress = (e) => e.lengthComputable && setUp({ phase: 'Enviando…', pct: Math.round((e.loaded / e.total) * 100), name: file.name });
-        x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error(`O armazenamento recusou o envio (código ${x.status}). Confira a regra de acesso (CORS) do bucket.`)));
-        x.onerror = () => reject(new Error('Falha no envio. Confira a internet e a regra de acesso (CORS) do bucket no R2.'));
-        x.send(file);
-      });
-      setUp({ phase: 'Salvando…', pct: 100, name: file.name });
-      const r = await registerVersion({ trackId: track.id, key: s.key, fileName: file.name, size: file.size, mime: file.type, duration, label, notes });
-      if (r.error) throw new Error(r.error);
+      const id = await sendAudio(track.id, file, { label, notes }, (phase, pct) => setUp({ phase, pct, name: file.name }));
       setLabel('');
       setNotes('');
       setShowUp(false);
-      pickVersion(r.id);
+      pickVersion(id);
     } catch (e) {
       setErr(e.message || 'Não foi possível enviar o arquivo.');
     } finally {

@@ -1542,3 +1542,20 @@ button.tchip:hover:not(:disabled) { background: var(--line2); }
 .ep-head { align-items: flex-start; }
 
 @media (max-width: 560px) { .ep-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .ep-card { padding: 10px; } .ep-cover span { font-size: 56px; } .ep-info h2 { font-size: 17px; } }
+
+/* ---------- adicionar faixas arrastando áudios ---------- */
+.quick { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 18px 14px; border: 1px dashed var(--accent); border-radius: 12px; color: var(--accent); cursor: pointer; transition: background 0.15s; }
+.quick:hover, .quick.over { background: rgba(111, 207, 159, 0.08); }
+.quick.over { border-style: solid; }
+.quick b { color: var(--fg); font-weight: 500; }
+.quick span { font-size: 13px; color: var(--muted); }
+.quick.off { border-color: var(--line2); color: var(--dim); cursor: default; }
+.quick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.qlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.qlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.qlist .qn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qlist .qs { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+.qlist li.ok .qs { color: var(--accent); }
+.qlist li.bad { border-color: var(--bad); }
+.qlist li.bad .qs { color: var(--bad); font-family: inherit; grid-column: 1 / -1; }
+.qlist .prog { grid-column: 1 / -1; }
