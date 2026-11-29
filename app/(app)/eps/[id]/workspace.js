@@ -11,6 +11,8 @@ import {
   deleteTrack,
   deleteVersion,
   getPlayUrl,
+  getWaveform,
+  saveWaveform,
   registerVersion,
   removeCover,
   saveCover,
@@ -351,6 +353,32 @@ function titleFromFile(name) {
   return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 120);
 }
 
+const PEAK_MAX = 150 * 1024 * 1024;
+
+// Resume o áudio em ~240 picos (0 a 100) para desenhar a forma de onda
+async function peaksFromBuffer(ab) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new Ctx();
+  try {
+    const buf = await ctx.decodeAudioData(ab);
+    const n = 240;
+    const chans = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i));
+    const out = [];
+    for (let i = 0; i < n; i += 1) {
+      const a = Math.floor((i * buf.length) / n);
+      const b = Math.floor(((i + 1) * buf.length) / n);
+      const step = Math.max(1, Math.floor((b - a) / 500));
+      let m = 0;
+      for (const d of chans) for (let j = a; j < b; j += step) m = Math.max(m, Math.abs(d[j]));
+      out.push(m);
+    }
+    const mx = Math.max(...out) || 1;
+    return out.map((v) => Math.round(Math.pow(v / mx, 0.85) * 100));
+  } finally {
+    ctx.close?.();
+  }
+}
+
 // Envia o arquivo direto ao R2 e registra como nova versão da faixa
 async function sendAudio(trackId, file, { label = '', notes = '' } = {}, onPhase = () => {}) {
   onPhase('Preparando…', 0);
@@ -368,6 +396,14 @@ async function sendAudio(trackId, file, { label = '', notes = '' } = {}, onPhase
   onPhase('Salvando…', 100);
   const r = await registerVersion({ trackId, key: s.key, fileName: file.name, size: file.size, mime: file.type, duration, label, notes });
   if (r.error) throw new Error(r.error);
+  if (file.size <= PEAK_MAX) {
+    try {
+      onPhase('Gerando a onda…', 100);
+      await saveWaveform(r.id, await peaksFromBuffer(await file.arrayBuffer()));
+    } catch {
+      /* sem onda: o player gera depois */
+    }
+  }
   return r.id;
 }
 
@@ -442,6 +478,122 @@ function CoverBox({ ep, coverUrl, r2, run, setErr }) {
   );
 }
 
+// ---------------------------------------------------------------- onda
+
+function Wave({ peaks, cur, total, disabled, onSeek, comments, onPick }) {
+  const box = useRef(null);
+  const cv = useRef(null);
+  const [hover, setHover] = useState(null); // 0..1
+  const [w, setW] = useState(600);
+  const H = 84;
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(() => setW(Math.max(120, Math.floor(el.clientWidth))));
+    ro.observe(el);
+    setW(Math.max(120, Math.floor(el.clientWidth)));
+    return () => ro.disconnect();
+  }, []);
+
+  const frac = total ? Math.min(1, cur / total) : 0;
+  const fake = useMemo(() => Array.from({ length: 120 }, (_, i) => 22 + Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 40), []);
+
+  useEffect(() => {
+    const c = cv.current;
+    if (!c) return;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = w * dpr;
+    c.height = H * dpr;
+    const g = c.getContext('2d');
+    g.scale(dpr, dpr);
+    g.clearRect(0, 0, w, H);
+    const css = getComputedStyle(c);
+    const on = css.getPropertyValue('--accent').trim() || '#6fcf9f';
+    const off = css.getPropertyValue('--line2').trim() || '#2c4a3c';
+    const data = peaks || fake;
+    const bar = 3;
+    const gap = 2;
+    const count = Math.max(10, Math.floor(w / (bar + gap)));
+    const mid = H / 2;
+    for (let i = 0; i < count; i += 1) {
+      const v = data[Math.min(data.length - 1, Math.floor((i / count) * data.length))] / 100;
+      const h = Math.max(3, v * (H - 6));
+      const x = i * (bar + gap);
+      g.globalAlpha = peaks ? 1 : 0.35;
+      g.fillStyle = (i + 0.5) / count <= frac && peaks ? on : off;
+      g.beginPath();
+      g.roundRect(x, mid - h / 2, bar, h, 1.5);
+      g.fill();
+    }
+  }, [peaks, fake, w, frac]);
+
+  const at = (e) => {
+    const r = box.current.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  };
+  const down = (e) => {
+    if (disabled || !total) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    onSeek(at(e) * total);
+  };
+  const move = (e) => {
+    setHover(at(e));
+    if (!disabled && total && e.buttons === 1) onSeek(at(e) * total);
+  };
+  const key = (e) => {
+    if (disabled || !total) return;
+    if (e.key === 'ArrowRight') onSeek(Math.min(total, cur + 5));
+    else if (e.key === 'ArrowLeft') onSeek(Math.max(0, cur - 5));
+    else return;
+    e.preventDefault();
+  };
+
+  return (
+    <div className={`wave ${disabled ? 'off' : ''}`} ref={box} style={{ height: H + 30 }}>
+      <div
+        className="wave-hit"
+        role="slider"
+        tabIndex={disabled ? -1 : 0}
+        aria-label="Posição da música"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(total || 0)}
+        aria-valuenow={Math.round(cur)}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerLeave={() => setHover(null)}
+        onKeyDown={key}
+        style={{ height: H }}
+      >
+        <canvas ref={cv} style={{ width: w, height: H }} />
+        {total ? <i className="wave-head" style={{ left: `${frac * 100}%` }} /> : null}
+        {hover !== null && total && !disabled ? (
+          <>
+            <i className="wave-hover" style={{ left: `${hover * 100}%` }} />
+            <span className="wave-tip" style={{ left: `${Math.min(94, Math.max(6, hover * 100))}%` }}>
+              {fmtTime(hover * total)}
+            </span>
+          </>
+        ) : null}
+      </div>
+      {total
+        ? comments.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`wave-c ${c.done ? 'done' : ''}`}
+              style={{ left: `${Math.min(98, Math.max(2, (c.time_sec / total) * 100))}%`, top: H + 4 }}
+              title={`${fmtTime(c.time_sec)} · ${nameOf(c.author)}: ${c.body}`}
+              onClick={() => onPick(c)}
+            >
+              <Avatar p={c.author} size="xs" />
+            </button>
+          ))
+        : null}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- faixa
 
 function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team, r2, run, setErr, onDeleted }) {
@@ -452,6 +604,8 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(ver?.duration_sec || 0);
   const [loadingUrl, setLoadingUrl] = useState(false);
+  const [peaks, setPeaks] = useState(null);
+  const wf = useRef({});
   const [rename, setRename] = useState(null);
   const [confirm, setConfirm] = useState(null); // 'faixa' | 'versao'
   const [up, setUp] = useState(null); // envio em andamento
@@ -483,6 +637,39 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
       alive = false;
     };
   }, [ver?.id, r2]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Forma de onda: lê a guardada; se não existir, gera a partir do áudio e guarda
+  useEffect(() => {
+    let alive = true;
+    setPeaks(null);
+    if (!ver || !r2) return undefined;
+    if (wf.current[ver.id]) {
+      setPeaks(wf.current[ver.id]);
+      return undefined;
+    }
+    (async () => {
+      let p = null;
+      try {
+        p = (await getWaveform(ver.id))?.peaks;
+      } catch {}
+      if (!p && src && (!ver.size_bytes || ver.size_bytes <= PEAK_MAX)) {
+        try {
+          const res = await fetch(src);
+          if (res.ok) {
+            p = await peaksFromBuffer(await res.arrayBuffer());
+            saveWaveform(ver.id, p).catch(() => {});
+          }
+        } catch {}
+      }
+      if (p && alive) {
+        wf.current[ver.id] = p;
+        setPeaks(p);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ver?.id, r2, src]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = () => {
     const a = audioRef.current;
@@ -634,21 +821,22 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
               onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDur(e.currentTarget.duration)}
             />
             <button type="button" className="pbtn" onClick={toggle} disabled={!src} aria-label={playing ? 'Pausar' : 'Tocar'}>
-              <Icon name={playing ? 'pause' : 'play'} size={20} />
+              <Icon name={playing ? 'pause' : 'play'} size={22} />
             </button>
             <div className="pbar">
-              <div className="seek">
-                <input type="range" min="0" max={total || 1} step="0.1" value={Math.min(cur, total || 1)} onChange={(e) => seek(Number(e.target.value))} disabled={!src} aria-label="Posição da música" />
-                {total
-                  ? verComments
-                      .filter((c) => c.time_sec !== null)
-                      .map((c) => <i key={c.id} className={c.done ? 'mk done' : 'mk'} style={{ left: `${Math.min(100, (c.time_sec / total) * 100)}%` }} title={`${fmtTime(c.time_sec)} · ${c.body}`} />)
-                  : null}
-              </div>
               <div className="ptime">
-                <span>{fmtTime(cur)}</span>
+                <span className="now">{fmtTime(cur)}</span>
                 <span>{loadingUrl ? 'Carregando…' : !r2 ? 'Áudio desligado' : fmtTime(total)}</span>
               </div>
+              <Wave
+                peaks={peaks}
+                cur={cur}
+                total={total}
+                disabled={!src}
+                onSeek={(t) => seek(t)}
+                comments={verComments.filter((c) => c.time_sec !== null)}
+                onPick={(c) => seek(c.time_sec, true)}
+              />
             </div>
           </div>
 
