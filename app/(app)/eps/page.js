@@ -34,6 +34,7 @@ export default async function EpsPage() {
   }
 
   const eps = epsRes.data || [];
+  const listError = artistsRes.error ? `${artistsRes.error.code || ''} ${artistsRes.error.message || ''}`.trim() : '';
   const artists = artistsRes.data || [];
 
   return (
@@ -41,6 +42,8 @@ export default async function EpsPage() {
       <PageTop title="EPs" subtitle={team ? 'Lançamentos dos artistas: faixas, versões e comentários.' : 'Seus lançamentos: faixas, versões e comentários.'}>
         <NewEp team={team} artists={artists} />
       </PageTop>
+
+      {listError ? <p className="err">Não consegui carregar a lista de pessoas: {listError}</p> : null}
 
       {eps.length ? (
         <div className="ep-cards">
