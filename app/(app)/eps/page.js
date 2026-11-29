@@ -18,7 +18,7 @@ export default async function EpsPage() {
       .from('eps')
       .select('id, title, kind, status, release_date, artist:profiles!eps_artist_id_fkey(id, name, stage_name, color, avatar_url), tracks(id)')
       .order('created_at', { ascending: false }),
-    team ? supabase.from('profiles').select('id, name, stage_name').eq('role', 'artist').eq('active', true).order('stage_name') : Promise.resolve({ data: [] }),
+    team ? supabase.from('profiles').select('id, name, stage_name, role').eq('active', true).order('stage_name') : Promise.resolve({ data: [] }),
   ]);
 
   // Tabelas ainda não criadas no Supabase (falta rodar o SQL da etapa 3)

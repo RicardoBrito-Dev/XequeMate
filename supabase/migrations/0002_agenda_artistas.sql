@@ -36,15 +36,15 @@ create policy "agenda: alterar" on public.events for update to authenticated
 create policy "agenda: apagar" on public.events for delete to authenticated
   using (public.is_active() and (public.is_team() or artist_id = auth.uid()));
 
--- Só admin/equipe podem trocar o dono de um compromisso, e o dono precisa ser artista
+-- Só admin/equipe podem trocar o dono de um compromisso, e o dono precisa ser uma pessoa cadastrada
 create or replace function public.events_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'UPDATE' and new.artist_id <> old.artist_id and not public.is_team() then
     raise exception 'Você não pode mudar o dono do compromisso.' using errcode = '23514';
   end if;
-  if not exists (select 1 from public.profiles where id = new.artist_id and role = 'artist') then
-    raise exception 'O compromisso precisa ser de um artista.' using errcode = '23514';
+  if not exists (select 1 from public.profiles where id = new.artist_id) then
+    raise exception 'O compromisso precisa ter um dono cadastrado.' using errcode = '23514';
   end if;
   if tg_op = 'INSERT' then new.created_by := auth.uid(); end if;
   return new;

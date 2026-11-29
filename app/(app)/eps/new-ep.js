@@ -41,6 +41,7 @@ export default function NewEp({ team, artists }) {
                     {artists.map((a) => (
                       <option key={a.id} value={a.id}>
                         {a.stage_name || a.name}
+                        {a.role !== 'artist' ? ' (equipe)' : ''}
                       </option>
                     ))}
                   </select>

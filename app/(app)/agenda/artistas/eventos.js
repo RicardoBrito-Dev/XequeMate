@@ -322,7 +322,10 @@ function EventForm({ ev, date, team, artists, defaultArtist, onClose }) {
             <select id="ev-artist" name="artist_id" required defaultValue={ev?.artist_id || defaultArtist}>
               {!artists.length ? <option value="">Nenhum artista cadastrado</option> : null}
               {artists.map((a) => (
-                <option key={a.id} value={a.id}>{name(a)}</option>
+                <option key={a.id} value={a.id}>
+                  {name(a)}
+                  {a.role && a.role !== 'artist' ? ' (equipe)' : ''}
+                </option>
               ))}
             </select>
           </div>

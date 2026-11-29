@@ -40,7 +40,7 @@ export default async function AgendaArtistasPage({ searchParams }) {
       ? supabase.from('bookings').select('id, date, start_hour, duration, service_name, status').eq('artist_id', who).gte('date', today).neq('status', 'cancelado').order('date').order('start_hour').limit(8)
       : Promise.resolve({ data: [] }),
     team
-      ? supabase.from('profiles').select('id, name, stage_name, color').eq('role', 'artist').eq('active', true).order('stage_name')
+      ? supabase.from('profiles').select('id, name, stage_name, color, role').eq('active', true).order('stage_name')
       : Promise.resolve({ data: [] }),
   ]);
 

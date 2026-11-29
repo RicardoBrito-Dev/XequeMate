@@ -30,7 +30,7 @@ export default async function AgendaPage({ searchParams }) {
   const cfgQuery = supabase.from('settings').select('open_hour, close_hour').single();
   const svcQuery = supabase.from('services').select('id, name, price_per_hour').eq('active', true).order('sort');
   const none = Promise.resolve({ data: [] });
-  const artistsQuery = team ? supabase.from('profiles').select('id, name, stage_name').eq('role', 'artist').eq('active', true).order('stage_name') : none;
+  const artistsQuery = team ? supabase.from('profiles').select('id, name, stage_name').eq('active', true).order('stage_name') : none;
   const staffQuery = team ? supabase.from('profiles').select('id, name').in('role', ['admin', 'staff']).eq('active', true).order('name') : none;
   let blocks = [];
   let cfg = null;
