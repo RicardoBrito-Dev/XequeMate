@@ -1521,3 +1521,22 @@ button.tchip:hover:not(:disabled) { background: var(--line2); }
 
 @media (max-width: 960px) { .ep-ws { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .player { padding: 10px; gap: 10px; } .pbtn { width: 42px; height: 42px; } }
+
+/* ---------- capa do EP ---------- */
+.ep-cover { overflow: hidden; }
+.ep-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ep-id { display: flex; gap: 22px; align-items: flex-start; min-width: 0; }
+.cover-box { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.cover-big { position: relative; width: 168px; height: 168px; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, var(--c), #0b1310 130%); border: 1px solid var(--line2); display: grid; place-items: center; }
+.cover-big img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-big > span { font-family: var(--f-display); font-size: 64px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+.cover-busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(11, 19, 16, 0.75); font-size: 13px; color: var(--fg); }
+.cover-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.cover-act label.btn { cursor: pointer; position: relative; }
+.cover-act label.btn.disabled { opacity: 0.45; cursor: default; }
+.cover-act input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (max-width: 640px) {
+  .ep-id { flex-direction: column; gap: 14px; }
+  .cover-big { width: 140px; height: 140px; }
+}
+.ep-head { align-items: flex-start; }

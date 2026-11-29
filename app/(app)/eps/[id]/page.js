@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requireProfile, isTeam } from '@/lib/auth';
-import { r2Ready } from '@/lib/r2';
+import { r2Ready, signedGetUrl } from '@/lib/r2';
 import Workspace from './workspace';
 
 export const metadata = { title: 'EP' };
@@ -14,7 +14,7 @@ export default async function EpPage({ params }) {
   const { supabase, profile } = await requireProfile();
 
   const [epRes, tracksRes, versRes, comRes] = await Promise.all([
-    supabase.from('eps').select('id, title, kind, status, release_date, notes, artist_id, artist:profiles!eps_artist_id_fkey(id, name, stage_name, color, avatar_url)').eq('id', id).maybeSingle(),
+    supabase.from('eps').select('id, title, kind, status, release_date, notes, cover_key, artist_id, artist:profiles!eps_artist_id_fkey(id, name, stage_name, color, avatar_url)').eq('id', id).maybeSingle(),
     supabase.from('tracks').select('id, title, position, current_version_id').eq('ep_id', id).order('position'),
     supabase
       .from('track_versions')
@@ -28,6 +28,13 @@ export default async function EpPage({ params }) {
       .order('created_at'),
   ]);
 
+  if (epRes.error && ['42P01', '42703', 'PGRST205', 'PGRST200'].includes(epRes.error.code)) {
+    return (
+      <div className="note warn">
+        Falta uma etapa no Supabase: rode no <b>SQL Editor</b> os arquivos mais novos da pasta <code>supabase/migrations</code> (<code>0003</code> a <code>0005</code>) e recarregue.
+      </div>
+    );
+  }
   if (!epRes.data) notFound();
 
   return (
@@ -43,6 +50,7 @@ export default async function EpPage({ params }) {
         me={{ id: profile.id, role: profile.role }}
         team={isTeam(profile)}
         r2={r2Ready()}
+        coverUrl={epRes.data.cover_key && r2Ready() ? signedGetUrl(epRes.data.cover_key, { stable: true }) : ''}
       />
     </>
   );

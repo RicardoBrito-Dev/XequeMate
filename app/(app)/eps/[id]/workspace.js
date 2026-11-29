@@ -12,6 +12,9 @@ import {
   deleteVersion,
   getPlayUrl,
   registerVersion,
+  removeCover,
+  saveCover,
+  startCoverUpload,
   renameTrack,
   reorderTracks,
   setCommentDone,
@@ -56,7 +59,7 @@ function readDuration(file) {
   });
 }
 
-export default function Workspace({ ep, tracks: serverTracks, versions, comments, me, team, r2 }) {
+export default function Workspace({ ep, tracks: serverTracks, versions, comments, me, team, r2, coverUrl }) {
   const [tracks, setTracks] = useState(serverTracks);
   const [selId, setSelId] = useState(serverTracks[0]?.id || null);
   const [verPick, setVerPick] = useState({}); // faixa -> versão escolhida
@@ -129,7 +132,9 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
   return (
     <>
       <header className="top ep-head">
-        <div>
+        <div className="ep-id">
+          <CoverBox ep={ep} coverUrl={coverUrl} r2={r2} run={run} setErr={setErr} />
+          <div>
           <div className="ep-kind">
             {ep.kind} · {team ? `${nameOf(ep.artist)} · ` : ''}
             {tracks.length} faixa{tracks.length === 1 ? '' : 's'}
@@ -140,6 +145,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
             <span className={`pill ${PILL[ep.status] || 'info'}`}>{ep.status}</span>
             {ep.release_date ? <span className="muted"> · lança {fmtDay(ep.release_date)}</span> : null}
           </p>
+          </div>
         </div>
         <div className="top-actions">
           <button type="button" className="btn" onClick={() => setEditing(true)}>
@@ -255,6 +261,77 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
 
       {editing ? <EditEp ep={ep} onClose={() => setEditing(false)} /> : null}
     </>
+  );
+}
+
+// ---------------------------------------------------------------- capa
+
+// Corta a imagem em quadrado e reduz (fica leve e igual para todos os EPs)
+async function squareJpeg(file, size = 1200) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(bmp.width, bmp.height);
+  const out = Math.min(size, s);
+  const canvas = document.createElement('canvas');
+  canvas.width = out;
+  canvas.height = out;
+  canvas.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, out, out);
+  bmp.close?.();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+  if (!blob) throw new Error('Não consegui preparar a imagem.');
+  return blob;
+}
+
+function CoverBox({ ep, coverUrl, r2, run, setErr }) {
+  const [busy, setBusy] = useState('');
+  const fileRef = useRef(null);
+
+  async function pick(file) {
+    if (!file) return;
+    setErr('');
+    try {
+      if (!file.type.startsWith('image/')) throw new Error('Escolha uma imagem (JPG, PNG ou WEBP).');
+      setBusy('Preparando…');
+      let blob;
+      try {
+        blob = await squareJpeg(file);
+      } catch {
+        throw new Error('Não consegui abrir esta imagem. Use JPG, PNG ou WEBP.');
+      }
+      const s = await startCoverUpload(ep.id, blob.size);
+      if (s.error) throw new Error(s.error);
+      setBusy('Enviando…');
+      const res = await fetch(s.url, { method: 'PUT', body: blob }).catch(() => null);
+      if (!res || !res.ok) throw new Error('Falha no envio da capa. Confira a regra de acesso (CORS) do bucket no R2.');
+      setBusy('Salvando…');
+      const r = await saveCover(ep.id, s.key);
+      if (r.error) throw new Error(r.error);
+    } catch (e) {
+      setErr(e.message || 'Não foi possível enviar a capa.');
+    } finally {
+      setBusy('');
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+
+  return (
+    <div className="cover-box">
+      <div className="cover-big" style={{ '--c': ep.artist?.color || '#1f5c43' }}>
+        {coverUrl ? <img src={coverUrl} alt={`Capa de ${ep.title}`} /> : <span aria-hidden="true">{ep.title.slice(0, 1).toUpperCase()}</span>}
+        {busy ? <div className="cover-busy">{busy}</div> : null}
+      </div>
+      <div className="cover-act">
+        <label className={`btn ghost sm ${!r2 || busy ? 'disabled' : ''}`} title={r2 ? '' : 'Falta ligar o armazenamento (R2)'}>
+          <Icon name="upload" size={14} />
+          {coverUrl ? 'Trocar capa' : 'Adicionar capa'}
+          <input ref={fileRef} type="file" accept="image/*" disabled={!r2 || Boolean(busy)} onChange={(e) => pick(e.target.files?.[0])} />
+        </label>
+        {coverUrl ? (
+          <button type="button" className="btn ghost sm bad" disabled={Boolean(busy)} onClick={() => run(() => removeCover(ep.id))}>
+            Remover
+          </button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

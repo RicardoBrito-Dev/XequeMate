@@ -18,7 +18,7 @@ App do Xeque Mate Studio feito em Next.js + Supabase, pronto para GitHub e Verce
   - preço calculado sozinho pelo serviço;
   - bloqueio de conflito de horário.
 - **Agenda dos artistas (etapa 2):** calendário mensal com shows, ensaios, entrevistas, lançamentos e viagens, com cachê e situação (confirmado ou a confirmar). As sessões no estúdio aparecem sozinhas. O artista vê e edita só a própria; admin e equipe veem todas e filtram por artista.
-- **EPs (etapa 3):** cada lançamento (EP, single, álbum ou mixtape) tem lista de faixas que se reordena arrastando (ou pelos botões ▲▼), várias versões de áudio por faixa (v1, v2…, com nome e anotação), player com barra de tempo, download, versão "atual" e **comentários marcados no momento exato da música**, que podem ser resolvidos. O artista vê só os próprios EPs; admin e equipe veem todos. Os áudios ficam no Cloudflare R2 (até 600 MB por arquivo).
+- **EPs (etapa 3):** cada lançamento (EP, single, álbum ou mixtape) tem lista de faixas que se reordena arrastando (ou pelos botões ▲▼), várias versões de áudio por faixa (v1, v2…, com nome e anotação), player com barra de tempo, download, versão "atual" e **comentários marcados no momento exato da música**, que podem ser resolvidos. O artista vê só os próprios EPs; admin e equipe veem todos. Cada EP tem **capa** (a imagem é cortada em quadrado e reduzida no navegador). Os áudios e as capas ficam no Cloudflare R2 (áudio até 600 MB por arquivo).
 - **Painel** de cada tipo de acesso.
 - **Perfil** com foto, bio, gêneros, redes e cor.
 - **Ajustes:** horário do estúdio e preço por hora de cada serviço.
@@ -41,7 +41,7 @@ Faça na ordem. Leva uns 30 minutos.
 3. Abra o arquivo `supabase/migrations/0001_login_perfis_agenda.sql` deste projeto, copie **tudo**, cole no editor e clique em **Run**.
    - Deve aparecer *Success. No rows returned*.
    - Rode **uma vez só**.
-   - Depois rode do mesmo jeito os arquivos `0002_agenda_artistas.sql` (agenda dos artistas) `0003_eps.sql` (EPs) e `0004_donos_podem_ser_equipe.sql` (admin e equipe também podem ter EPs e compromissos). Sempre na ordem, cada um uma vez.
+   - Depois rode do mesmo jeito os arquivos `0002_agenda_artistas.sql` (agenda dos artistas) `0003_eps.sql` (EPs) `0004_donos_podem_ser_equipe.sql` (admin e equipe também podem ter EPs e compromissos) e `0005_capa_do_ep.sql` (capa do EP). Sempre na ordem, cada um uma vez.
 4. Vá em **Authentication › Sign In / Providers** e **desligue** a opção **Allow new users to sign up**. Assim só entra quem você convidar. Deixe o provedor **Email** ligado.
 5. Vá em **Project Settings › API Keys** (em alguns projetos: **Settings › API**) e anote:
    - **Project URL** (fica em Settings › Data API ou no topo da página de API);

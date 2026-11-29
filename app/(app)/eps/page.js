@@ -3,6 +3,7 @@ import PageTop from '@/components/page-top';
 import Avatar from '@/components/avatar';
 import { requireProfile, isTeam } from '@/lib/auth';
 import { fmtDay } from '@/lib/dates';
+import { r2Ready, signedGetUrl } from '@/lib/r2';
 import NewEp from './new-ep';
 
 export const metadata = { title: 'EPs' };
@@ -16,18 +17,18 @@ export default async function EpsPage() {
   const [epsRes, artistsRes] = await Promise.all([
     supabase
       .from('eps')
-      .select('id, title, kind, status, release_date, artist:profiles!eps_artist_id_fkey(id, name, stage_name, color, avatar_url), tracks(id)')
+      .select('id, title, kind, status, release_date, cover_key, artist:profiles!eps_artist_id_fkey(id, name, stage_name, color, avatar_url), tracks(id)')
       .order('created_at', { ascending: false }),
     team ? supabase.from('profiles').select('id, name, stage_name, role').eq('active', true).order('stage_name') : Promise.resolve({ data: [] }),
   ]);
 
   // Tabelas ainda não criadas no Supabase (falta rodar o SQL da etapa 3)
-  if (epsRes.error && ['42P01', 'PGRST205', 'PGRST200'].includes(epsRes.error.code)) {
+  if (epsRes.error && ['42P01', '42703', 'PGRST205', 'PGRST200'].includes(epsRes.error.code)) {
     return (
       <>
         <PageTop title="EPs" subtitle="Seus lançamentos, faixas e versões." />
         <div className="note warn">
-          Falta uma etapa no Supabase: abra o <b>SQL Editor</b>, cole o arquivo <code>supabase/migrations/0003_eps.sql</code> e clique em <b>Run</b>. Depois é só recarregar esta página.
+          Falta uma etapa no Supabase: abra o <b>SQL Editor</b>, cole os arquivos <code>0003_eps.sql</code>, <code>0004_donos_podem_ser_equipe.sql</code> e <code>0005_capa_do_ep.sql</code> (pasta <code>supabase/migrations</code>, um de cada vez, só os que faltam) e clique em <b>Run</b>. Depois é só recarregar esta página.
         </div>
       </>
     );
@@ -50,7 +51,7 @@ export default async function EpsPage() {
           {eps.map((e) => (
             <Link key={e.id} href={`/eps/${e.id}`} className="card ep-card" prefetch>
               <div className="ep-cover" style={{ '--c': e.artist?.color || '#1f5c43' }} aria-hidden="true">
-                <span>{e.title.slice(0, 1).toUpperCase()}</span>
+                {e.cover_key && r2Ready() ? <img src={signedGetUrl(e.cover_key, { stable: true })} alt="" loading="lazy" decoding="async" /> : <span>{e.title.slice(0, 1).toUpperCase()}</span>}
               </div>
               <div className="ep-info">
                 <div className="ep-kind">
