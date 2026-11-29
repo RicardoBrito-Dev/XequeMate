@@ -2,7 +2,7 @@
 
 App do Xeque Mate Studio feito em Next.js + Supabase, pronto para GitHub e Vercel.
 
-## O que já funciona (etapas 1 e 2)
+## O que já funciona (etapas 1, 2 e 3)
 
 - **Login** com e-mail e senha, link de acesso por e-mail, "esqueci a senha" e troca de senha.
 - **Três tipos de acesso**:
@@ -18,12 +18,13 @@ App do Xeque Mate Studio feito em Next.js + Supabase, pronto para GitHub e Verce
   - preço calculado sozinho pelo serviço;
   - bloqueio de conflito de horário.
 - **Agenda dos artistas (etapa 2):** calendário mensal com shows, ensaios, entrevistas, lançamentos e viagens, com cachê e situação (confirmado ou a confirmar). As sessões no estúdio aparecem sozinhas. O artista vê e edita só a própria; admin e equipe veem todas e filtram por artista.
+- **EPs (etapa 3):** cada lançamento (EP, single, álbum ou mixtape) tem lista de faixas que se reordena arrastando (ou pelos botões ▲▼), várias versões de áudio por faixa (v1, v2…, com nome e anotação), player com barra de tempo, download, versão "atual" e **comentários marcados no momento exato da música**, que podem ser resolvidos. O artista vê só os próprios EPs; admin e equipe veem todos. Os áudios ficam no Cloudflare R2 (até 600 MB por arquivo).
 - **Painel** de cada tipo de acesso.
 - **Perfil** com foto, bio, gêneros, redes e cor.
 - **Ajustes:** horário do estúdio e preço por hora de cada serviço.
 - **Instalação no celular:** o app pode ir para a tela inicial, como um aplicativo.
 
-As outras partes do protótipo (EPs, arquivos, financeiro e Pix, pacotes, documentos e relatórios) entram nas próximas etapas, uma de cada vez, em cima deste mesmo projeto.
+As outras partes do protótipo ( arquivos, financeiro e Pix, pacotes, documentos e relatórios) entram nas próximas etapas, uma de cada vez, em cima deste mesmo projeto.
 
 ---
 
@@ -40,7 +41,7 @@ Faça na ordem. Leva uns 30 minutos.
 3. Abra o arquivo `supabase/migrations/0001_login_perfis_agenda.sql` deste projeto, copie **tudo**, cole no editor e clique em **Run**.
    - Deve aparecer *Success. No rows returned*.
    - Rode **uma vez só**.
-   - Depois rode do mesmo jeito o arquivo `supabase/migrations/0002_agenda_artistas.sql` (agenda dos artistas). Sempre na ordem, cada um uma vez.
+   - Depois rode do mesmo jeito os arquivos `0002_agenda_artistas.sql` (agenda dos artistas) e `0003_eps.sql` (EPs). Sempre na ordem, cada um uma vez.
 4. Vá em **Authentication › Sign In / Providers** e **desligue** a opção **Allow new users to sign up**. Assim só entra quem você convidar. Deixe o provedor **Email** ligado.
 5. Vá em **Project Settings › API Keys** (em alguns projetos: **Settings › API**) e anote:
    - **Project URL** (fica em Settings › Data API ou no topo da página de API);
@@ -66,6 +67,8 @@ Faça na ordem. Leva uns 30 minutos.
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | a chave pública (anon ou publishable) |
    | `SUPABASE_SERVICE_ROLE_KEY` | a chave secreta (service_role ou secret) |
    | `NEXT_PUBLIC_SITE_URL` | deixe para o passo 4 |
+
+   Para o áudio dos EPs (Cloudflare R2), cadastre também `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET`. Veja a seção "Áudio dos EPs (Cloudflare R2)" mais abaixo.
 
    Se você ligou a **integração do Supabase na Vercel**, ela já cria `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`. O app aceita esses nomes também, então não precisa criar as três primeiras.
 
@@ -104,6 +107,23 @@ update public.profiles set role = 'admin', active = true where email = 'seu@emai
 3. Em **Meu perfil**, coloque a sua foto.
 
 ---
+
+## Áudio dos EPs (Cloudflare R2)
+
+Os arquivos de música ficam no Cloudflare R2, que tem 10 GB grátis por mês e não cobra pela reprodução. O Supabase guarda só os registros (faixas, versões e comentários).
+
+1. Crie uma conta na Cloudflare e ative o **R2 Object Storage**.
+2. Crie um bucket **privado** (ex.: `xeque-mate-audio`).
+3. No bucket, em **Settings › CORS Policy**, cole a regra que libera só o seu site:
+
+```json
+[{"AllowedOrigins":["https://SEU-SITE.vercel.app","http://localhost:3000"],"AllowedMethods":["GET","PUT","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]
+```
+
+4. Em **R2 › Manage API Tokens › Create API token**, escolha **Object Read & Write** só para esse bucket e copie o Access Key ID e o Secret Access Key.
+5. Na Vercel, cadastre `R2_ACCOUNT_ID` (o ID da conta, que aparece na página do R2), `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET`, e faça um **Redeploy**.
+
+O navegador envia e toca o áudio direto do R2 por links assinados que expiram. Ninguém abre um arquivo sem estar logado e com acesso ao EP.
 
 ## E-mails no plano grátis (importante)
 

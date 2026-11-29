@@ -11,6 +11,7 @@ const NAV = {
   admin: [
     ['/painel', 'Painel', 'painel'],
     ['/agenda', 'Agenda', 'agenda'],
+    ['/eps', 'EPs', 'eps'],
     ['/pessoas', 'Pessoas', 'pessoas'],
     ['/configuracoes', 'Ajustes', 'config'],
     ['/perfil', 'Meu perfil', 'perfil'],
@@ -18,12 +19,14 @@ const NAV = {
   staff: [
     ['/painel', 'Painel', 'painel'],
     ['/agenda', 'Agenda', 'agenda'],
+    ['/eps', 'EPs', 'eps'],
     ['/pessoas', 'Pessoas', 'pessoas'],
     ['/perfil', 'Meu perfil', 'perfil'],
   ],
   artist: [
     ['/painel', 'Meu painel', 'painel'],
     ['/agenda', 'Agenda', 'agenda'],
+    ['/eps', 'EPs', 'eps'],
     ['/perfil', 'Meu perfil', 'perfil'],
   ],
 };
