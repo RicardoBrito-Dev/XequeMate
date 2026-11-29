@@ -1615,3 +1615,56 @@ button.tchip:hover:not(:disabled) { background: var(--line2); }
 .pub-foot { text-align: center; color: var(--dim); font-size: 13px; }
 .pub-empty { text-align: center; align-items: center; padding-top: 12vh; }
 @media (max-width: 560px) { .pub-head { flex-direction: column; align-items: flex-start; } }
+
+/* ---------- EP: abas, lista de faixas, créditos, checklist ---------- */
+.ep-notes { margin: 6px 0 18px; padding: 2px 0 2px 14px; border-left: 2px solid var(--line2); color: var(--muted); max-width: 70ch; white-space: pre-line; }
+.eptabs { display: inline-flex; gap: 2px; padding: 4px; margin: 4px 0 18px; border: 1px solid var(--line2); border-radius: 12px; max-width: 100%; overflow-x: auto; }
+.eptabs button { padding: 8px 14px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; cursor: pointer; white-space: nowrap; }
+.eptabs button small { margin-left: 4px; font-family: var(--f-mono); font-size: 11px; opacity: 0.7; }
+.eptabs button:hover { color: var(--fg); }
+.eptabs button.on { background: var(--surface2); color: var(--fg); }
+.eplist { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); }
+.eprow { display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+.eprow:first-child { border-top: 0; }
+.eprow:hover { background: var(--surface2); }
+.eprow.over { background: rgba(111, 207, 159, 0.1); }
+.eprow .grip { background: none; border: 0; color: var(--dim); cursor: grab; display: grid; padding: 2px; border-radius: 4px; }
+.eprow .num { font-family: var(--f-mono); color: var(--accent); width: 24px; }
+.eprow .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.eprow .grow b { font-size: 17px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eprow .grow span { color: var(--muted); font-size: 13px; }
+.eprow .ccount { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; }
+.eprow .dur { color: var(--warn); font-size: 14px; min-width: 40px; text-align: right; }
+.hint { margin: 8px 0 14px; }
+button.quick { width: 100%; font: inherit; background: none; margin-bottom: 10px; }
+.back { margin: 0 0 10px; }
+.cred { gap: 12px; }
+.cred-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cred-list li { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.cred-list li:first-child { border-top: 0; }
+.cred-role { color: var(--muted); font-size: 13px; }
+.cred-form { display: grid; grid-template-columns: 170px minmax(0, 1fr) 70px auto; gap: 8px; }
+.iconbtn { background: none; border: 0; color: var(--dim); cursor: pointer; padding: 4px; border-radius: 6px; display: grid; }
+.iconbtn:hover { color: var(--bad); }
+.check-list { list-style: none; margin: 0; padding: 0; }
+.check-list li { border-top: 1px solid var(--line); }
+.check-list li:first-child { border-top: 0; }
+.ck { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 4px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ck:disabled { cursor: default; }
+.ck .box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line2); display: grid; place-items: center; flex: none; color: var(--bg); }
+.check-list li.on .box { background: var(--accent); border-color: var(--accent); }
+.check-list li.on .lbl { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--dim); }
+.ck .small { margin-left: auto; }
+.prog.big { height: 8px; }
+.file-list { list-style: none; margin: 0; padding: 0; }
+.file-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.file-list li:first-child { border-top: 0; }
+.file-list .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.file-list .star { color: var(--warn); font-style: normal; }
+@media (max-width: 700px) {
+  .cred-list li { grid-template-columns: 1fr auto; }
+  .cred-list .cred-role { grid-column: 1 / -1; }
+  .cred-form { grid-template-columns: 1fr 1fr; }
+  .cred-form .btn { grid-column: 1 / -1; }
+  .eprow { padding: 14px 10px; gap: 10px; }
+}

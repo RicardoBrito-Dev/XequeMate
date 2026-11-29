@@ -5,6 +5,9 @@ import Icon from '@/components/icon';
 import Avatar from '@/components/avatar';
 import Wave from '@/components/wave';
 import ShareButton from './share';
+import Credits from './credits';
+import Launch, { ITEMS, launchProgress } from './launch';
+import Files from './files';
 import {
   addComment,
   addTrack,
@@ -63,9 +66,12 @@ function readDuration(file) {
   });
 }
 
-export default function Workspace({ ep, tracks: serverTracks, versions, comments, me, team, r2, coverUrl }) {
+export default function Workspace({ ep, tracks: serverTracks, versions, comments, credits = [], checklist = [], extrasMissing = false, me, team, r2, coverUrl }) {
   const [tracks, setTracks] = useState(serverTracks);
-  const [selId, setSelId] = useState(serverTracks[0]?.id || null);
+  const [selId, setSelId] = useState(null); // null = lista de faixas
+  const [tab, setTab] = useState('faixas');
+  const pickRef = useRef(null);
+  const nameRef = useRef(null);
   const [verPick, setVerPick] = useState({}); // faixa -> versão escolhida
   const [err, setErr] = useState('');
   const [editing, setEditing] = useState(false);
@@ -75,7 +81,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
   // Mantém a lista igual à do servidor (depois de salvar, subir arquivo, etc.)
   useEffect(() => setTracks(serverTracks), [serverTracks]);
 
-  const track = tracks.find((t) => t.id === selId) || tracks[0] || null;
+  const track = tracks.find((t) => t.id === selId) || null;
   const versOf = useCallback((tid) => versions.filter((v) => v.track_id === tid).sort((a, b) => a.number - b.number), [versions]);
   const trackVers = track ? versOf(track.id) : [];
   const ver = track ? trackVers.find((v) => v.id === verPick[track.id]) || trackVers.find((v) => v.id === track.current_version_id) || trackVers[trackVers.length - 1] || null : null;
@@ -141,23 +147,27 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
     if (bad.length) setErr(`Ignorei ${bad.length} arquivo${bad.length > 1 ? 's' : ''} que não ${bad.length > 1 ? 'são' : 'é'} áudio (ou passa de 600 MB): ${bad.slice(0, 3).map((f) => f.name).join(', ')}${bad.length > 3 ? '…' : ''}`);
     if (!good.length) return;
     setQueue(good.map((f) => ({ name: f.name, phase: 'Na fila', pct: 0, error: '' })));
-    let first = null;
     for (let i = 0; i < good.length; i += 1) {
       const f = good[i];
       try {
         patchQ(i, { phase: 'Criando faixa…' });
         const t = await addTrack(ep.id, titleFromFile(f.name));
         if (t?.error) throw new Error(t.error);
-        first = first || t.id;
         await sendAudio(t.id, f, {}, (phase, pct) => patchQ(i, { phase, pct }));
         patchQ(i, { phase: 'Pronto', pct: 100 });
       } catch (e) {
         patchQ(i, { phase: '', error: e.message || 'Falhou' });
       }
     }
-    if (first) setSelId(first);
     setTimeout(() => setQueue((q) => q.filter((x) => x.error)), 2500);
   }
+
+  const ctx = {
+    hasCover: Boolean(ep.cover_key),
+    hasDate: Boolean(ep.release_date),
+    tracks: tracks.length,
+    tracksWithCredits: tracks.filter((t) => credits.some((c) => c.track_id === t.id)).length,
+  };
 
   const totalDur = tracks.reduce((s, t) => {
     const v = versOf(t.id).find((x) => x.id === t.current_version_id);
@@ -183,6 +193,19 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
           </div>
         </div>
         <div className="top-actions">
+          <button
+            type="button"
+            className="btn pri"
+            onClick={() => {
+              setTab('faixas');
+              setSelId(null);
+              if (r2) pickRef.current?.click();
+              else setTimeout(() => nameRef.current?.focus(), 50);
+            }}
+          >
+            <Icon name="plus" size={16} />
+            Adicionar faixa
+          </button>
           <ShareButton epId={ep.id} />
           <button type="button" className="btn" onClick={() => setEditing(true)}>
             <Icon name="edit" size={16} />
@@ -202,121 +225,43 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
         </p>
       ) : null}
 
-      <div className="ep-ws">
-        <section className="card tl">
-          <div className="card-h">
-            <h2>Faixas</h2>
-            <span className="muted small">Arraste as faixas para ordenar</span>
-          </div>
-          <div className="tracklist">
-            {tracks.length ? (
-              tracks.map((t, i) => {
-                const vs = versOf(t.id);
-                const cur = vs.find((v) => v.id === t.current_version_id);
-                return (
-                  <div
-                    key={t.id}
-                    className={`trow ${t.id === track?.id ? 'on' : ''} ${over === t.id ? 'over' : ''}`}
-                    draggable
-                    onDragStart={(e) => {
-                      dragId.current = t.id;
-                      e.dataTransfer.effectAllowed = 'move';
-                      e.dataTransfer.setData('text/plain', t.id);
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setOver(t.id);
-                    }}
-                    onDragLeave={() => setOver((o) => (o === t.id ? null : o))}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setOver(null);
-                      moveTo(dragId.current, t.id);
-                      dragId.current = null;
-                    }}
-                    onDragEnd={() => setOver(null)}
-                    onClick={() => setSelId(t.id)}
-                  >
-                    <span className="grip" aria-hidden="true">
-                      <Icon name="grip" size={16} />
-                    </span>
-                    <span className="num">{i + 1}</span>
-                    <div className="grow">
-                      <b>{t.title}</b>
-                      <span>
-                        {vs.length ? `v${cur?.number || vs[vs.length - 1].number}` : 'sem áudio'}
-                        {cur?.duration_sec ? ` · ${fmtTime(cur.duration_sec)}` : ''}
-                      </span>
-                    </div>
-                    <span className="ord">
-                      <button type="button" aria-label="Subir" disabled={i === 0} onClick={(e) => (e.stopPropagation(), moveBy(t.id, -1))}>
-                        <Icon name="up" size={14} />
-                      </button>
-                      <button type="button" aria-label="Descer" disabled={i === tracks.length - 1} onClick={(e) => (e.stopPropagation(), moveBy(t.id, 1))}>
-                        <Icon name="down" size={14} />
-                      </button>
-                    </span>
-                  </div>
-                );
-              })
-            ) : (
-              <p className="empty">Nenhuma faixa ainda. Adicione a primeira abaixo.</p>
-            )}
-          </div>
-          <label
-            className={`quick ${dropOver ? 'over' : ''} ${!r2 ? 'off' : ''}`}
-            onDragOver={(e) => {
-              if (!r2 || !e.dataTransfer.types.includes('Files')) return;
-              e.preventDefault();
-              setDropOver(true);
-            }}
-            onDragLeave={() => setDropOver(false)}
-            onDrop={(e) => {
-              setDropOver(false);
-              if (!r2 || !e.dataTransfer.files?.length) return;
-              e.preventDefault();
-              addFiles(e.dataTransfer.files);
-            }}
-          >
-            <Icon name="upload" size={22} />
-            <b>Arraste os áudios aqui</b>
-            <span>{r2 ? 'ou clique para escolher. Cada arquivo vira uma faixa, com o nome do arquivo.' : 'Disponível quando o armazenamento (R2) estiver ligado.'}</span>
-            <input
-              type="file"
-              multiple
-              accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aif,.aiff,.wma"
-              disabled={!r2 || queue.some((q) => q.phase && q.phase !== 'Pronto')}
-              onChange={(e) => {
-                addFiles(e.target.files);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          {queue.length ? (
-            <ul className="qlist">
-              {queue.map((q, i) => (
-                <li key={i} className={q.error ? 'bad' : q.phase === 'Pronto' ? 'ok' : ''}>
-                  <span className="qn">{q.name}</span>
-                  <span className="qs">{q.error ? q.error : q.phase === 'Enviando…' ? `${q.pct}%` : q.phase}</span>
-                  {q.phase === 'Enviando…' ? (
-                    <div className="prog">
-                      <i style={{ width: `${q.pct}%` }} />
-                    </div>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <form className="addtrack" onSubmit={submitTrack}>
-            <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ou crie uma faixa só com o nome" maxLength={120} aria-label="Nome da nova faixa" />
-            <button className="btn pri sm" disabled={!newTitle.trim()}>
-              <Icon name="plus" size={14} />
-              Adicionar
-            </button>
-          </form>
-        </section>
+      {ep.notes ? <blockquote className="ep-notes">{ep.notes}</blockquote> : null}
 
-        {track ? (
+      <nav className="eptabs" role="tablist" aria-label="Seções do lançamento">
+        {[
+          ['faixas', 'Faixas', String(tracks.length)],
+          ['arquivos', 'Arquivos', String(versions.length)],
+          ['creditos', 'Créditos', `${ctx.tracksWithCredits}/${tracks.length}`],
+          ['lancamento', 'Lançamento', `${launchProgress(ctx, checklist)}/${ITEMS.length}`],
+        ].map(([k, label, n]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+            {label} <small>{n}</small>
+          </button>
+        ))}
+      </nav>
+
+      <input
+        ref={pickRef}
+        type="file"
+        multiple
+        hidden
+        accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg,.aif,.aiff,.wma"
+        disabled={!r2}
+        onChange={(e) => {
+          addFiles(e.target.files);
+          e.target.value = '';
+        }}
+      />
+
+      {tab === 'arquivos' ? <Files tracks={tracks} versions={versions} r2={r2} /> : null}
+      {tab === 'creditos' ? <Credits ep={ep} tracks={tracks} credits={credits} run={run} missing={extrasMissing} /> : null}
+      {tab === 'lancamento' ? <Launch ep={ep} ctx={ctx} checklist={checklist} run={run} missing={extrasMissing} /> : null}
+
+      {tab === 'faixas' && track ? (
+        <>
+          <button type="button" className="linkbtn back" onClick={() => setSelId(null)}>
+            ← Faixas
+          </button>
           <TrackPanel
             key={track.id}
             ep={ep}
@@ -342,12 +287,125 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
               }
             }}
           />
-        ) : (
-          <section className="card">
-            <p className="empty">Adicione uma faixa para enviar o áudio, criar versões e receber comentários.</p>
-          </section>
-        )}
-      </div>
+        </>
+      ) : null}
+
+      {tab === 'faixas' && !track ? (
+        <>
+          <div className="eplist">
+            {tracks.length ? (
+              tracks.map((t, i) => {
+                const vs = versOf(t.id);
+                const cur = vs.find((v) => v.id === t.current_version_id) || vs[vs.length - 1];
+                const nCom = cur ? comments.filter((c) => c.version_id === cur.id).length : 0;
+                return (
+                  <div
+                    key={t.id}
+                    className={`eprow ${over === t.id ? 'over' : ''}`}
+                    draggable
+                    onDragStart={(e) => {
+                      dragId.current = t.id;
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', t.id);
+                    }}
+                    onDragOver={(e) => {
+                      if (!dragId.current) return;
+                      e.preventDefault();
+                      setOver(t.id);
+                    }}
+                    onDragLeave={() => setOver((o) => (o === t.id ? null : o))}
+                    onDrop={(e) => {
+                      if (!dragId.current) return;
+                      e.preventDefault();
+                      setOver(null);
+                      moveTo(dragId.current, t.id);
+                      dragId.current = null;
+                    }}
+                    onDragEnd={() => {
+                      setOver(null);
+                      dragId.current = null;
+                    }}
+                    onClick={() => setSelId(t.id)}
+                  >
+                    <button
+                      type="button"
+                      className="grip"
+                      aria-label={`Mudar a ordem de ${t.title}: use as setas para cima e para baixo`}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'ArrowUp') (e.preventDefault(), moveBy(t.id, -1));
+                        if (e.key === 'ArrowDown') (e.preventDefault(), moveBy(t.id, 1));
+                      }}
+                    >
+                      <Icon name="grip" size={16} />
+                    </button>
+                    <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                    <div className="grow">
+                      <b>{t.title}</b>
+                      <span>
+                        {cur ? `v${cur.number}${cur.label ? ` · ${cur.label}` : ''}${vs.length > 1 ? ` · ${vs.length} versões` : ''}` : 'sem áudio ainda'}
+                      </span>
+                    </div>
+                    {nCom ? (
+                      <span className="ccount" title={`${nCom} comentário${nCom > 1 ? 's' : ''}`}>
+                        <Icon name="chat" size={14} /> {nCom}
+                      </span>
+                    ) : null}
+                    <span className="dur mono">{cur?.duration_sec ? fmtTime(cur.duration_sec) : ''}</span>
+                  </div>
+                );
+              })
+            ) : (
+              <p className="empty">Nenhuma faixa ainda. Arraste os áudios aqui embaixo ou use “Adicionar faixa”.</p>
+            )}
+          </div>
+          {tracks.length ? <p className="muted small hint">Arraste pela alça ⠿ para mudar a ordem. No teclado, foque na alça e use ↑ ↓.</p> : null}
+
+          <button
+            type="button"
+            className={`quick ${dropOver ? 'over' : ''} ${!r2 ? 'off' : ''}`}
+            onClick={() => r2 && pickRef.current?.click()}
+            onDragOver={(e) => {
+              if (!r2 || !e.dataTransfer.types.includes('Files')) return;
+              e.preventDefault();
+              setDropOver(true);
+            }}
+            onDragLeave={() => setDropOver(false)}
+            onDrop={(e) => {
+              setDropOver(false);
+              if (!r2 || !e.dataTransfer.files?.length) return;
+              e.preventDefault();
+              addFiles(e.dataTransfer.files);
+            }}
+          >
+            <Icon name="upload" size={22} />
+            <b>Arraste os áudios aqui</b>
+            <span>{r2 ? 'ou clique para escolher. Cada arquivo vira uma faixa, com o nome do arquivo.' : 'Disponível quando o armazenamento (R2) estiver ligado.'}</span>
+          </button>
+          {queue.length ? (
+            <ul className="qlist">
+              {queue.map((q, i) => (
+                <li key={i} className={q.error ? 'bad' : q.phase === 'Pronto' ? 'ok' : ''}>
+                  <span className="qn">{q.name}</span>
+                  <span className="qs">{q.error ? q.error : q.phase === 'Enviando…' ? `${q.pct}%` : q.phase}</span>
+                  {q.phase === 'Enviando…' ? (
+                    <div className="prog">
+                      <i style={{ width: `${q.pct}%` }} />
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <form className="addtrack" onSubmit={submitTrack}>
+            <input ref={nameRef} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ou crie uma faixa só com o nome" maxLength={120} aria-label="Nome da nova faixa" />
+            <button className="btn pri sm" disabled={!newTitle.trim()}>
+              <Icon name="plus" size={14} />
+              Adicionar
+            </button>
+          </form>
+        </>
+      ) : null}
 
       {editing ? <EditEp ep={ep} onClose={() => setEditing(false)} /> : null}
     </>

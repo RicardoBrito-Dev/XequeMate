@@ -38,6 +38,7 @@ const PATHS = {
     </>
   ),
   share: <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 7l-4-4-4 4M12 3v13" />,
+  chat: <path d="M4 5h16v11H9l-5 4z" />,
   play: <path d="M7 4l13 8-13 8z" />,
   pause: <path d="M7 4h4v16H7zM13 4h4v16h-4z" />,
   up: <path d="M6 15l6-6 6 6" />,

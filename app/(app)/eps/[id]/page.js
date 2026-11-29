@@ -13,7 +13,7 @@ export default async function EpPage({ params }) {
   if (!UUID.test(id)) notFound();
   const { supabase, profile } = await requireProfile();
 
-  const [epRes, tracksRes, versRes, comRes] = await Promise.all([
+  const [epRes, tracksRes, versRes, comRes, credRes, chkRes] = await Promise.all([
     supabase.from('eps').select('id, title, kind, status, release_date, notes, cover_key, artist_id, artist:profiles!eps_artist_id_fkey(id, name, stage_name, color, avatar_url)').eq('id', id).maybeSingle(),
     supabase.from('tracks').select('id, title, position, current_version_id').eq('ep_id', id).order('position'),
     supabase
@@ -26,7 +26,11 @@ export default async function EpPage({ params }) {
       .select('id, version_id, author_id, time_sec, body, done, created_at, author:profiles!track_comments_author_id_fkey(id, name, stage_name, color, avatar_url)')
       .eq('ep_id', id)
       .order('created_at'),
+    supabase.from('track_credits').select('id, track_id, role, name, split, created_at').eq('ep_id', id).order('created_at'),
+    supabase.from('ep_checklist').select('item, done').eq('ep_id', id),
   ]);
+  // créditos e checklist vêm da migração 0008: sem ela, o resto da página continua funcionando
+  const extrasMissing = Boolean(credRes.error || chkRes.error);
 
   if (epRes.error && ['42P01', '42703', 'PGRST205', 'PGRST200'].includes(epRes.error.code)) {
     return (
@@ -47,6 +51,9 @@ export default async function EpPage({ params }) {
         tracks={tracksRes.data || []}
         versions={versRes.data || []}
         comments={comRes.data || []}
+        credits={credRes.data || []}
+        checklist={chkRes.data || []}
+        extrasMissing={extrasMissing}
         me={{ id: profile.id, role: profile.role }}
         team={isTeam(profile)}
         r2={r2Ready()}
