@@ -70,6 +70,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
   const [err, setErr] = useState('');
   const [editing, setEditing] = useState(false);
   const [, startTransition] = useTransition();
+  const autoRef = useRef(false); // true = a próxima faixa começa a tocar sozinha
 
   // Mantém a lista igual à do servidor (depois de salvar, subir arquivo, etc.)
   useEffect(() => setTracks(serverTracks), [serverTracks]);
@@ -330,6 +331,16 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
             run={run}
             setErr={setErr}
             onDeleted={() => setSelId(null)}
+            autoRef={autoRef}
+            onEnded={() => {
+              // acabou a música: toca a próxima faixa do EP que tenha áudio
+              const idx = tracks.findIndex((t) => t.id === track.id);
+              const next = tracks.slice(idx + 1).find((t) => versOf(t.id).length);
+              if (next) {
+                autoRef.current = true;
+                setSelId(next.id);
+              }
+            }}
           />
         ) : (
           <section className="card">
@@ -483,7 +494,7 @@ function CoverBox({ ep, coverUrl, r2, run, setErr }) {
 
 // ---------------------------------------------------------------- faixa
 
-function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team, r2, run, setErr, onDeleted }) {
+function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team, r2, run, setErr, onDeleted, autoRef, onEnded }) {
   const audioRef = useRef(null);
   const urls = useRef({});
   const [src, setSrc] = useState('');
@@ -561,6 +572,14 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
       alive = false;
     };
   }, [ver?.id, r2, src]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Veio do fim da faixa anterior: começa a tocar assim que o áudio estiver pronto
+  useEffect(() => {
+    if (src && autoRef?.current) {
+      autoRef.current = false;
+      audioRef.current?.play().catch(() => {});
+    }
+  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggle = () => {
     const a = audioRef.current;
@@ -707,7 +726,10 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
               preload="metadata"
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
-              onEnded={() => setPlaying(false)}
+              onEnded={() => {
+                setPlaying(false);
+                onEnded?.();
+              }}
               onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
               onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDur(e.currentTarget.duration)}
             />
