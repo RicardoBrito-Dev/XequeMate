@@ -1430,13 +1430,13 @@ a.ev:hover {
 
 /* ---------- EPs ---------- */
 .back { display: inline-block; margin-bottom: 14px; }
-.ep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.ep-card { display: flex; gap: 16px; padding: 16px; align-items: stretch; transition: border-color 0.15s, background 0.15s; }
-.ep-card:hover { border-color: var(--line2); background: var(--surface2); }
-.ep-cover { width: 84px; height: 84px; border-radius: 10px; flex: none; display: grid; place-items: center; background: linear-gradient(135deg, var(--c), #0b1310 130%); border: 1px solid var(--line2); }
-.ep-cover span { font-family: var(--f-display); font-size: 34px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
+.ep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.ep-card { display: flex; flex-direction: column; gap: 14px; padding: 14px; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.ep-card:hover { border-color: var(--line2); background: var(--surface2); transform: translateY(-2px); }
+.ep-cover { width: 100%; aspect-ratio: 1 / 1; border-radius: 10px; flex: none; display: grid; place-items: center; background: linear-gradient(135deg, var(--c), #0b1310 130%); border: 1px solid var(--line2); }
+.ep-cover span { font-family: var(--f-display); font-size: 96px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
 .ep-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ep-info h2 { font-family: var(--f-display); font-size: 20px; font-weight: 500; margin: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.ep-info h2 { font-family: var(--f-display); font-size: 22px; font-weight: 500; margin: 0; line-height: 1.2; overflow-wrap: anywhere; }
 .ep-kind { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .ep-by { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .ep-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: auto; }
@@ -1540,3 +1540,5 @@ button.tchip:hover:not(:disabled) { background: var(--line2); }
   .cover-big { width: 140px; height: 140px; }
 }
 .ep-head { align-items: flex-start; }
+
+@media (max-width: 560px) { .ep-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .ep-card { padding: 10px; } .ep-cover span { font-size: 56px; } .ep-info h2 { font-size: 17px; } }
