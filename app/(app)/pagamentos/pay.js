@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useTransition } from 'react';
 import { reportPayment } from '@/lib/actions/financeiro';
+import { applyCoupon, reportPurchase } from '@/lib/actions/pacotes';
 
-export default function PixPay({ id, payload, amount }) {
+export default function PixPay({ id, payload, amount, kind = 'booking', coupon = false }) {
   const [open, setOpen] = useState(false);
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
@@ -28,11 +29,31 @@ export default function PixPay({ id, payload, amount }) {
     }
   };
 
+  const report = () =>
+    start(async () => {
+      const r = await (kind === 'purchase' ? reportPurchase(id) : reportPayment(id));
+      setErr(r?.error || '');
+    });
+
+  if (!payload) {
+    // valor zerado por cupom: não há Pix a pagar, só avisar o estúdio
+    return (
+      <span className="pay-free">
+        <button type="button" className="btn pri sm" disabled={pending} onClick={report}>
+          {pending ? 'Avisando…' : 'Avisar o estúdio'}
+        </button>
+        {err ? <span className="err small">{err}</span> : null}
+      </span>
+    );
+  }
   if (!open) {
     return (
-      <button type="button" className="btn pri sm" onClick={() => setOpen(true)}>
-        Pagar com Pix
-      </button>
+      <span className="pay-open">
+        <button type="button" className="btn pri sm" onClick={() => setOpen(true)}>
+          Pagar com Pix
+        </button>
+        {coupon ? <CouponBox id={id} kind={kind} /> : null}
+      </span>
     );
   }
   return (
@@ -50,12 +71,7 @@ export default function PixPay({ id, payload, amount }) {
             type="button"
             className="btn pri sm"
             disabled={pending}
-            onClick={() =>
-              start(async () => {
-                const r = await reportPayment(id);
-                setErr(r?.error || '');
-              })
-            }
+            onClick={report}
           >
             {pending ? 'Avisando…' : 'Já paguei'}
           </button>
@@ -66,5 +82,40 @@ export default function PixPay({ id, payload, amount }) {
         {err ? <p className="err small">{err}</p> : null}
       </div>
     </div>
+  );
+}
+
+// Campo de cupom (sessão ou pacote em aberto)
+export function CouponBox({ id, kind }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [err, setErr] = useState('');
+  const [pending, start] = useTransition();
+  if (!open) {
+    return (
+      <button type="button" className="btn ghost sm" onClick={() => setOpen(true)}>
+        Tenho um cupom
+      </button>
+    );
+  }
+  return (
+    <span className="couponbox">
+      <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="CÓDIGO" maxLength={30} aria-label="Código do cupom" autoFocus />
+      <button
+        type="button"
+        className="btn sm"
+        disabled={pending || !code.trim()}
+        onClick={() =>
+          start(async () => {
+            const r = await applyCoupon(id, code);
+            setErr(r?.error || '');
+            if (r?.ok) setOpen(false);
+          })
+        }
+      >
+        {pending ? 'Aplicando…' : 'Aplicar'}
+      </button>
+      {err ? <span className="err small">{err}</span> : null}
+    </span>
   );
 }

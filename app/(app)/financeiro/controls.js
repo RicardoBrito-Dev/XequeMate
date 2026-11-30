@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/icon';
 import { savePix, setPayment } from '@/lib/actions/financeiro';
+import { setPurchasePayment, quitarComPacote } from '@/lib/actions/pacotes';
 
 export function MonthSelect({ value, options }) {
   const router = useRouter();
@@ -109,5 +110,66 @@ export function PixModal({ cfg, children, className = 'btn' }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+// Confirma / desfaz o pagamento de um pacote
+export function PurchaseAction({ id, status, compact = false }) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState('');
+  const go = (to) =>
+    start(async () => {
+      const r = await setPurchasePayment(id, to);
+      setErr(r?.error || '');
+    });
+  return (
+    <span className="payact">
+      {status === 'pago' ? (
+        <button type="button" className="btn ghost sm" disabled={pending} onClick={() => go('aberto')}>
+          Desfazer
+        </button>
+      ) : (
+        <button type="button" className={compact ? 'btn sm ok' : 'btn sm'} disabled={pending} onClick={() => go('pago')}>
+          {status === 'informado' ? 'Confirmar recebimento' : 'Marcar pago'}
+        </button>
+      )}
+      {err ? <span className="err small">{err}</span> : null}
+    </span>
+  );
+}
+
+// Quita a sessão com horas de um pacote já pago
+export function UsePackage({ bookingId, options }) {
+  const [pending, start] = useTransition();
+  const [err, setErr] = useState('');
+  const [pick, setPick] = useState(options[0]?.id || '');
+  if (!options.length) return null;
+  return (
+    <span className="usepkg">
+      {options.length > 1 ? (
+        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Qual pacote usar">
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <button
+        type="button"
+        className="btn ghost sm"
+        disabled={pending}
+        title={options.find((o) => o.id === pick)?.label}
+        onClick={() =>
+          start(async () => {
+            const r = await quitarComPacote(bookingId, pick);
+            setErr(r?.error || '');
+          })
+        }
+      >
+        Usar pacote
+      </button>
+      {err ? <span className="err small">{err}</span> : null}
+    </span>
   );
 }
