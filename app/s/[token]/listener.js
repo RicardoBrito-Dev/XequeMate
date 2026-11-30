@@ -1,61 +1,42 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Icon from '@/components/icon';
 import Wave from '@/components/wave';
+import { usePlayer } from '@/components/player-provider';
 
 function fmt(s) {
   if (!Number.isFinite(s)) return '0:00';
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
 
-export default function Listener({ tracks }) {
-  const audio = useRef(null);
-  const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [cur, setCur] = useState(0);
-  const [dur, setDur] = useState(tracks[0]?.duration || 0);
-  const [err, setErr] = useState('');
+// Mesmo player do app: a barra fixa embaixo toca a fila e avança sozinha
+export default function Listener({ tracks, epTitle }) {
+  const P = usePlayer();
+  const items = useMemo(
+    () => tracks.map((t) => ({ trackId: t.id, versionId: t.id, title: t.title, epId: null, epTitle, duration: t.duration, url: t.url })),
+    [tracks, epTitle]
+  );
+  const [sel, setSel] = useState(0);
+  const activeIdx = P?.item ? items.findIndex((x) => x.trackId === P.item.trackId) : -1;
+  const active = activeIdx >= 0;
+  const i = active ? activeIdx : sel;
   const t = tracks[i];
-  const total = dur || t.duration || 0;
+  const cur = active ? P.time : 0;
+  const playing = active && P.playing;
+  const total = (active && P.dur) || t.duration || 0;
 
-  const pick = (n, play = true) => {
-    setErr('');
-    setI(n);
-    setCur(0);
-    setDur(tracks[n].duration || 0);
-    if (play) {
-      // troca o arquivo e toca assim que carregar
-      requestAnimationFrame(() => audio.current?.play().catch(() => setErr('Não consegui tocar. Toque no play.')));
-    }
+  const pick = (n) => {
+    setSel(n);
+    if (n === activeIdx) P.toggle();
+    else P.play(items, n);
   };
-  const toggle = () => {
-    const a = audio.current;
-    if (!a) return;
-    if (a.paused) a.play().catch(() => setErr('Não consegui tocar este arquivo.'));
-    else a.pause();
-  };
-  const seek = (s) => {
-    const a = audio.current;
-    if (!a) return;
-    a.currentTime = Math.max(0, Math.min(s, a.duration || s));
-    setCur(a.currentTime);
-  };
+  const toggle = () => (active ? P.toggle() : P.play(items, i));
+  const seek = (s) => (active ? P.seek(s) : P.play(items, i, s));
 
   return (
     <>
       <div className="pub-player">
-        <audio
-          ref={audio}
-          src={t.url}
-          preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => (i < tracks.length - 1 ? pick(i + 1) : setPlaying(false))}
-          onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDur(e.currentTarget.duration)}
-          onError={() => setErr('Não consegui carregar este áudio.')}
-        />
         <div className="player">
           <button type="button" className="pbtn" onClick={toggle} aria-label={playing ? 'Pausar' : 'Tocar'}>
             <Icon name={playing ? 'pause' : 'play'} size={22} />
@@ -68,14 +49,14 @@ export default function Listener({ tracks }) {
             <Wave peaks={t.peaks} cur={cur} total={total} disabled={false} onSeek={seek} />
           </div>
         </div>
-        {err ? <p className="err">{err}</p> : null}
+        {P?.err && active ? <p className="err">{P.err}</p> : null}
       </div>
 
       <ol className="pub-list">
         {tracks.map((x, n) => (
           <li key={x.id} className={n === i ? 'on' : ''}>
-            <button type="button" className="pub-row" onClick={() => (n === i ? toggle() : pick(n))}>
-              <span className="pub-n">{n === i && playing ? <Icon name="pause" size={14} /> : String(n + 1).padStart(2, '0')}</span>
+            <button type="button" className="pub-row" onClick={() => pick(n)}>
+              <span className="pub-n">{n === activeIdx && playing ? <Icon name="pause" size={14} /> : String(n + 1).padStart(2, '0')}</span>
               <span className="pub-t">{x.title}</span>
               <span className="pub-d mono">{x.duration ? fmt(x.duration) : ''}</span>
             </button>

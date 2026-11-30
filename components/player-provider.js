@@ -14,7 +14,7 @@ function fmt(s) {
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
 
-export default function PlayerProvider({ children }) {
+export default function PlayerProvider({ children, bare = false }) {
   const audio = useRef(null);
   const urls = useRef({});
   const token = useRef(0);
@@ -48,14 +48,14 @@ export default function PlayerProvider({ children }) {
       setErr('');
       setLoading(true);
       try {
-        const url = await urlFor(it.versionId);
+        const url = it.url || (await urlFor(it.versionId)); // it.url: link já assinado (página pública)
         if (mine !== token.current) return;
         const a = audio.current;
         pendingAt.current = at;
         a.src = url;
         await a.play();
         const nx = items[index + 1];
-        if (nx) urlFor(nx.versionId).catch(() => {});
+        if (nx && !nx.url) urlFor(nx.versionId).catch(() => {});
       } catch (e) {
         if (mine === token.current && e?.name !== 'AbortError') setErr(e?.name === 'NotAllowedError' ? 'Toque no play para começar.' : e?.message || 'Não consegui tocar este arquivo.');
       } finally {
@@ -153,7 +153,7 @@ export default function PlayerProvider({ children }) {
         onError={() => audio.current?.src && setErr('Não consegui carregar este áudio.')}
       />
       {item ? (
-        <div className="miniplayer" role="region" aria-label="Player">
+        <div className={`miniplayer ${bare ? 'bare' : ''}`} role="region" aria-label="Player">
           <div
             className="mp-prog"
             role="slider"
@@ -174,10 +174,17 @@ export default function PlayerProvider({ children }) {
             <i style={{ width: `${pct}%` }} />
           </div>
           <div className="mp-main">
-            <Link href={`/eps/${item.epId}`} className="mp-info" title="Abrir o lançamento">
-              <b>{item.title}</b>
-              <span>{err || item.epTitle}</span>
-            </Link>
+            {item.epId ? (
+              <Link href={`/eps/${item.epId}`} className="mp-info" title="Abrir o lançamento">
+                <b>{item.title}</b>
+                <span>{err || item.epTitle}</span>
+              </Link>
+            ) : (
+              <div className="mp-info">
+                <b>{item.title}</b>
+                <span>{err || item.epTitle}</span>
+              </div>
+            )}
             <div className="mp-ctl">
               <button type="button" className="mp-b" onClick={prev} aria-label="Faixa anterior">
                 <Icon name="prev" size={18} />

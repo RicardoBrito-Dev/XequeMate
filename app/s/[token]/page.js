@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getJson, peaksKey, r2Ready, signedGetUrl } from '@/lib/r2';
 import { fmtDay } from '@/lib/dates';
+import PlayerProvider from '@/components/player-provider';
 import Listener from './listener';
 
 export const metadata = { title: 'Ouvir', robots: { index: false, follow: false } };
@@ -44,6 +45,7 @@ export default async function SharePage({ params }) {
   const cover = ep.cover_key ? signedGetUrl(ep.cover_key, { stable: true }) : '';
 
   return (
+    <PlayerProvider bare>
     <main className="pub">
       <div className="pub-card">
         <header className="pub-head">
@@ -60,11 +62,12 @@ export default async function SharePage({ params }) {
             {ep.notes ? <p className="pub-notes">{ep.notes}</p> : null}
           </div>
         </header>
-        {tracks.length ? <Listener tracks={tracks} /> : <p className="empty">Ainda não há faixas com áudio neste lançamento.</p>}
+        {tracks.length ? <Listener tracks={tracks} epTitle={ep.title} /> : <p className="empty">Ainda não há faixas com áudio neste lançamento.</p>}
         <footer className="pub-foot">
           ♚ Xeque Mate Studio
         </footer>
       </div>
     </main>
+    </PlayerProvider>
   );
 }
