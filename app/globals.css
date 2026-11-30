@@ -1740,3 +1740,9 @@ table.fin .dot { display: inline-block; width: 8px; height: 8px; border-radius: 
   .monthbar .mb-label { flex: 1; }
   .top-actions { flex-wrap: wrap; }
 }
+
+@media (max-width: 560px) {
+  .eptabs { display: flex; width: 100%; }
+  .eptabs button { flex: 1 1 0; padding: 9px 4px; font-size: 13px; }
+  .eptabs button small { display: block; margin: 0; }
+}
