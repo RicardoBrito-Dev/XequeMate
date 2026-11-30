@@ -5,6 +5,7 @@ import Avatar from '@/components/avatar';
 import Icon from '@/components/icon';
 import AgendaTabs from '@/components/agenda-tabs';
 import NewSession, { NewLink } from './new-session';
+import CalWrap from './cal-wrap';
 import { requireProfile, isTeam } from '@/lib/auth';
 import StatusPill from '@/components/status-pill';
 import { BOOKING_SELECT } from '@/lib/queries';
@@ -227,7 +228,10 @@ export default async function AgendaPage({ searchParams }) {
         </div>
       </div>
 
-      <div className="cal-wrap">
+      <CalWrap
+        days={days.map((d) => ({ dow: DOW[(parseDay(d).getUTCDay() + 6) % 7], num: parseDay(d).getUTCDate(), today: d === today }))}
+        initial={Math.max(0, days.indexOf(today))}
+      >
         <div className="cal">
           <div className="cal-head">
             <div />
@@ -296,7 +300,7 @@ export default async function AgendaPage({ searchParams }) {
             })}
           </div>
         </div>
-      </div>
+      </CalWrap>
 
       <div className="legend">
         {team ? (

@@ -1746,3 +1746,26 @@ table.fin .dot { display: inline-block; width: 8px; height: 8px; border-radius: 
   .eptabs button { flex: 1 1 0; padding: 9px 4px; font-size: 13px; }
   .eptabs button small { display: block; margin: 0; }
 }
+
+/* ---------- agenda no celular: um dia por vez ---------- */
+.daystrip { display: none; }
+@media (max-width: 700px) {
+  .daystrip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); }
+  .daystrip button { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+  .daystrip small { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .daystrip b { font: 500 17px var(--f-display); color: var(--fg); }
+  .daystrip button.on { background: var(--surface2); box-shadow: inset 0 0 0 1px var(--line2); }
+  .daystrip button.today b { color: var(--accent); }
+  .cal-wrap { overflow-x: visible; }
+  .cal { min-width: 0; }
+  .cal-head { display: none; }
+  .cal-body { grid-template-columns: 44px minmax(0, 1fr); }
+  .cal-body > .cal-day { display: none; }
+  .cal-wrap[data-day="0"] .cal-body > .cal-day:nth-child(2) { display: block; }
+  .cal-wrap[data-day="1"] .cal-body > .cal-day:nth-child(3) { display: block; }
+  .cal-wrap[data-day="2"] .cal-body > .cal-day:nth-child(4) { display: block; }
+  .cal-wrap[data-day="3"] .cal-body > .cal-day:nth-child(5) { display: block; }
+  .cal-wrap[data-day="4"] .cal-body > .cal-day:nth-child(6) { display: block; }
+  .cal-wrap[data-day="5"] .cal-body > .cal-day:nth-child(7) { display: block; }
+  .cal-wrap[data-day="6"] .cal-body > .cal-day:nth-child(8) { display: block; }
+}
