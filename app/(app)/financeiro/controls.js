@@ -2,18 +2,32 @@
 
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import Icon from '@/components/icon';
 import { savePix, setPayment } from '@/lib/actions/financeiro';
 
 export function MonthSelect({ value, options }) {
   const router = useRouter();
+  const i = options.findIndex(([v]) => v === value);
+  const go = (v) => router.push(`/financeiro?mes=${v}`);
   return (
-    <select aria-label="Mês" value={value} onChange={(e) => router.push(`/financeiro?mes=${e.target.value}`)}>
-      {options.map(([v, label]) => (
-        <option key={v} value={v}>
-          {label}
-        </option>
-      ))}
-    </select>
+    <div className="monthbar" role="group" aria-label="Mês">
+      <button type="button" className="mb-arrow" aria-label="Mês anterior" disabled={i <= 0} onClick={() => go(options[i - 1][0])}>
+        <Icon name="left" size={16} />
+      </button>
+      <label className="mb-label">
+        <span>{options[i]?.[1] || value}</span>
+        <select value={value} onChange={(e) => go(e.target.value)} aria-label="Escolher o mês">
+          {options.map(([v, label]) => (
+            <option key={v} value={v}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="button" className="mb-arrow" aria-label="Próximo mês" disabled={i < 0 || i >= options.length - 1} onClick={() => go(options[i + 1][0])}>
+        <Icon name="right" size={16} />
+      </button>
+    </div>
   );
 }
 
