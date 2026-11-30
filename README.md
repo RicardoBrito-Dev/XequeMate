@@ -41,7 +41,7 @@ Faça na ordem. Leva uns 30 minutos.
 3. Abra o arquivo `supabase/migrations/0001_login_perfis_agenda.sql` deste projeto, copie **tudo**, cole no editor e clique em **Run**.
    - Deve aparecer *Success. No rows returned*.
    - Rode **uma vez só**.
-   - Depois rode do mesmo jeito os arquivos `0002_agenda_artistas.sql` (agenda dos artistas) `0003_eps.sql` (EPs) `0004_donos_podem_ser_equipe.sql` (admin e equipe também podem ter EPs e compromissos) `0005_capa_do_ep.sql` (capa do EP) `0006_servicos.sql` (aba Serviços) `0007_compartilhar.sql` (link para compartilhar o EP) e `0008_creditos_lancamento.sql` (créditos e checklist de lançamento). Sempre na ordem, cada um uma vez.
+   - Depois rode do mesmo jeito os arquivos `0002_agenda_artistas.sql` (agenda dos artistas) `0003_eps.sql` (EPs) `0004_donos_podem_ser_equipe.sql` (admin e equipe também podem ter EPs e compromissos) `0005_capa_do_ep.sql` (capa do EP) `0006_servicos.sql` (aba Serviços) `0007_compartilhar.sql` (link para compartilhar o EP) `0008_creditos_lancamento.sql` (créditos e checklist de lançamento) e `0009_financeiro_pix.sql` (Financeiro e Pix). Sempre na ordem, cada um uma vez.
 4. Vá em **Authentication › Sign In / Providers** e **desligue** a opção **Allow new users to sign up**. Assim só entra quem você convidar. Deixe o provedor **Email** ligado.
 5. Vá em **Project Settings › API Keys** (em alguns projetos: **Settings › API**) e anote:
    - **Project URL** (fica em Settings › Data API ou no topo da página de API);

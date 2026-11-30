@@ -30,6 +30,13 @@ const PATHS = {
       <circle cx="7.5" cy="7.5" r="1.3" />
     </>
   ),
+  financeiro: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.6" />
+      <path d="M6 12h.01M18 12h.01" />
+    </>
+  ),
   eps: (
     <>
       <path d="M9 18V5l11-2v13" />
