@@ -142,21 +142,21 @@ export default async function FinanceiroPage({ searchParams }) {
               <tbody>
                 {rows.map((b) => (
                   <tr key={b.id}>
-                    <td className="mono">{fmtDay(b.date)}</td>
-                    <td>
+                    <td className="mono c-date">{fmtDay(b.date)}</td>
+                    <td className="c-artist">
                       <span className="dot" style={{ background: b.artist?.color || 'var(--accent)' }} />
                       {nameOf(b.artist)}
                     </td>
-                    <td>
+                    <td className="c-desc">
                       {b.service_name}
                       {b.note ? <span className="muted"> · {b.note}</span> : null}
                     </td>
-                    <td className="r mono">{b.duration}h</td>
-                    <td className="r mono">{brl(b.price)}</td>
-                    <td>
+                    <td className="r mono c-h" data-l="Horas">{b.duration}h</td>
+                    <td className="r mono c-v" data-l="Valor">{brl(b.price)}</td>
+                    <td className="c-st">
                       <StatusPill b={b} today={today} />
                     </td>
-                    <td className="r">
+                    <td className="r c-act">
                       <PayAction id={b.id} status={b.pay_status} />
                     </td>
                   </tr>
