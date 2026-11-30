@@ -1802,3 +1802,10 @@ body.has-player main { padding-bottom: 120px; }
   body.has-player .app { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
   body.has-player .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* página pública: o <main> global é uma coluna; aqui centraliza o cartão */
+main.pub { flex-direction: row; justify-content: center; align-items: flex-start; max-width: none; width: 100%; gap: 0; padding-bottom: 48px; }
+.pub-player { position: sticky; top: 8px; z-index: 5; background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.pub-king { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: var(--brand); color: #fff; font-size: 28px; margin: 0 auto 8px; }
+.pub-empty { align-items: center; }
+.pub-player .player { background: none; }

@@ -82,7 +82,7 @@ export default function Wave({ peaks, cur, total, disabled, onSeek, comments = [
   };
 
   return (
-    <div className={`wave ${disabled ? 'off' : ''}`} ref={box} style={{ height: H + 30 }}>
+    <div className={`wave ${disabled ? 'off' : ''}`} ref={box} style={{ height: H + (comments.length ? 30 : 0) }}>
       <div
         className="wave-hit"
         role="slider"

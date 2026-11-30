@@ -10,7 +10,7 @@ function Unavailable() {
   return (
     <main className="pub">
       <div className="pub-card pub-empty">
-        <span className="king" aria-hidden="true">♚</span>
+        <span className="pub-king" aria-hidden="true">♚</span>
         <h1>Link indisponível</h1>
         <p>Este link foi pausado ou trocado. Peça um novo para quem enviou.</p>
       </div>
@@ -62,7 +62,7 @@ export default async function SharePage({ params }) {
         </header>
         {tracks.length ? <Listener tracks={tracks} /> : <p className="empty">Ainda não há faixas com áudio neste lançamento.</p>}
         <footer className="pub-foot">
-          <span className="king" aria-hidden="true">♚</span> Xeque Mate Studio
+          ♚ Xeque Mate Studio
         </footer>
       </div>
     </main>
