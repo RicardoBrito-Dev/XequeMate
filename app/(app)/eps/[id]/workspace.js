@@ -4,6 +4,7 @@ import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useT
 import Icon from '@/components/icon';
 import Avatar from '@/components/avatar';
 import Wave from '@/components/wave';
+import { usePlayer } from '@/components/player-provider';
 import ShareButton from './share';
 import Credits from './credits';
 import Launch, { ITEMS, launchProgress } from './launch';
@@ -76,13 +77,26 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
   const [err, setErr] = useState('');
   const [editing, setEditing] = useState(false);
   const [, startTransition] = useTransition();
-  const autoRef = useRef(false); // true = a próxima faixa começa a tocar sozinha
+  const P = usePlayer();
 
   // Mantém a lista igual à do servidor (depois de salvar, subir arquivo, etc.)
   useEffect(() => setTracks(serverTracks), [serverTracks]);
 
   const track = tracks.find((t) => t.id === selId) || null;
   const versOf = useCallback((tid) => versions.filter((v) => v.track_id === tid).sort((a, b) => a.number - b.number), [versions]);
+  // Fila do player: uma entrada por faixa com áudio (versão atual), na ordem do EP
+  const queueItems = tracks.flatMap((t) => {
+    const vs = versOf(t.id);
+    const v = vs.find((x) => x.id === t.current_version_id) || vs[vs.length - 1];
+    return v ? [{ trackId: t.id, versionId: v.id, title: t.title, epId: ep.id, epTitle: ep.title, duration: v.duration_sec }] : [];
+  });
+  const playTrack = (t) => {
+    if (!P || !r2) return;
+    const idx = queueItems.findIndex((q) => q.trackId === t.id);
+    if (idx < 0) return;
+    if (P.item?.trackId === t.id) P.toggle();
+    else P.play(queueItems, idx);
+  };
   const trackVers = track ? versOf(track.id) : [];
   const ver = track ? trackVers.find((v) => v.id === verPick[track.id]) || trackVers.find((v) => v.id === track.current_version_id) || trackVers[trackVers.length - 1] || null : null;
 
@@ -276,16 +290,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
             run={run}
             setErr={setErr}
             onDeleted={() => setSelId(null)}
-            autoRef={autoRef}
-            onEnded={() => {
-              // acabou a música: toca a próxima faixa do EP que tenha áudio
-              const idx = tracks.findIndex((t) => t.id === track.id);
-              const next = tracks.slice(idx + 1).find((t) => versOf(t.id).length);
-              if (next) {
-                autoRef.current = true;
-                setSelId(next.id);
-              }
-            }}
+            queueItems={queueItems}
           />
         </>
       ) : null}
@@ -301,7 +306,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
                 return (
                   <div
                     key={t.id}
-                    className={`eprow ${over === t.id ? 'over' : ''}`}
+                    className={`eprow ${over === t.id ? 'over' : ''} ${P?.item?.trackId === t.id ? 'playing' : ''}`}
                     draggable
                     onDragStart={(e) => {
                       dragId.current = t.id;
@@ -352,6 +357,22 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
                       </span>
                     ) : null}
                     <span className="dur mono">{cur?.duration_sec ? fmtTime(cur.duration_sec) : ''}</span>
+                    {cur ? (
+                      <button
+                        type="button"
+                        className={`rowplay ${P?.item?.trackId === t.id ? 'on' : ''}`}
+                        disabled={!r2}
+                        aria-label={P?.item?.trackId === t.id && P.playing ? `Pausar ${t.title}` : `Tocar ${t.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playTrack(t);
+                        }}
+                      >
+                        <Icon name={P?.item?.trackId === t.id && P.playing ? 'pause' : 'play'} size={16} />
+                      </button>
+                    ) : (
+                      <span className="rowplay none" />
+                    )}
                   </div>
                 );
               })
@@ -552,47 +573,19 @@ function CoverBox({ ep, coverUrl, r2, run, setErr }) {
 
 // ---------------------------------------------------------------- faixa
 
-function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team, r2, run, setErr, onDeleted, autoRef, onEnded }) {
-  const audioRef = useRef(null);
-  const urls = useRef({});
-  const [src, setSrc] = useState('');
-  const [playing, setPlaying] = useState(false);
-  const [cur, setCur] = useState(0);
-  const [dur, setDur] = useState(ver?.duration_sec || 0);
-  const [loadingUrl, setLoadingUrl] = useState(false);
+function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team, r2, run, setErr, onDeleted, queueItems }) {
+  const P = usePlayer();
+  const active = Boolean(ver && P?.item?.versionId === ver.id);
+  const cur = active ? P.time : 0;
+  const playing = active && P.playing;
+  const dur = active && P.dur ? P.dur : ver?.duration_sec || 0;
+  const loadingUrl = active && P.loading;
   const [peaks, setPeaks] = useState(null);
   const wf = useRef({});
   const [rename, setRename] = useState(null);
   const [confirm, setConfirm] = useState(null); // 'faixa' | 'versao'
   const [up, setUp] = useState(null); // envio em andamento
   const [showUp, setShowUp] = useState(false);
-
-  // Carrega o link do áudio da versão escolhida
-  useEffect(() => {
-    let alive = true;
-    setPlaying(false);
-    setCur(0);
-    setDur(ver?.duration_sec || 0);
-    setSrc('');
-    if (!ver || !r2) return undefined;
-    const hit = urls.current[ver.id];
-    if (hit && Date.now() - hit.at < 50 * 60 * 1000) {
-      setSrc(hit.url);
-      return undefined;
-    }
-    setLoadingUrl(true);
-    getPlayUrl(ver.id).then((r) => {
-      if (!alive) return;
-      setLoadingUrl(false);
-      if (r?.url) {
-        urls.current[ver.id] = { url: r.url, at: Date.now() };
-        setSrc(r.url);
-      } else if (r?.error) setErr(r.error);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [ver?.id, r2]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Forma de onda: lê a guardada; se não existir, gera a partir do áudio e guarda
   useEffect(() => {
@@ -610,10 +603,11 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
       } catch (e) {
         console.error('[onda] getWaveform', e?.message);
       }
-      if (!p && src && (!ver.size_bytes || ver.size_bytes <= PEAK_MAX)) {
+      if (!p && (!ver.size_bytes || ver.size_bytes <= PEAK_MAX)) {
         try {
-          const res = await fetch(src);
-          if (res.ok) {
+          const u = (await getPlayUrl(ver.id))?.url;
+          const res = u ? await fetch(u) : null;
+          if (res?.ok) {
             p = await peaksFromBuffer(await res.arrayBuffer());
             saveWaveform(ver.id, p).catch(() => {});
           }
@@ -629,28 +623,22 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
     return () => {
       alive = false;
     };
-  }, [ver?.id, r2, src]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ver?.id, r2]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Veio do fim da faixa anterior: começa a tocar assim que o áudio estiver pronto
-  useEffect(() => {
-    if (src && autoRef?.current) {
-      autoRef.current = false;
-      audioRef.current?.play().catch(() => {});
-    }
-  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const toggle = () => {
-    const a = audioRef.current;
-    if (!a || !src) return;
-    if (a.paused) a.play().catch(() => setErr('Não consegui tocar este arquivo no navegador. Baixe para ouvir.'));
-    else a.pause();
+  // Tocar usa o player do app (fica na barra de baixo e continua ao trocar de tela)
+  const playFrom = (at = 0) => {
+    if (!P || !ver) return;
+    const item = { trackId: track.id, versionId: ver.id, title: track.title, epId: ep.id, epTitle: ep.title, duration: ver.duration_sec };
+    const base = queueItems || [];
+    const items = base.some((q) => q.trackId === track.id) ? base.map((q) => (q.trackId === track.id ? item : q)) : [...base, item];
+    P.play(items, items.findIndex((q) => q.trackId === track.id), at);
   };
+  const toggle = () => (active ? P.toggle() : playFrom(0));
   const seek = (t, play = false) => {
-    const a = audioRef.current;
-    if (!a || !src) return;
-    a.currentTime = Math.max(0, Math.min(t, a.duration || t));
-    setCur(a.currentTime);
-    if (play) a.play().catch(() => {});
+    if (!active) return playFrom(t);
+    P.seek(t);
+    if (play && !P.playing) P.toggle();
+    return undefined;
   };
 
   const verComments = useMemo(
@@ -668,7 +656,7 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
     e.preventDefault();
     const text = body.trim();
     if (!text || !ver) return;
-    const t = withTime && src ? cur : null;
+    const t = withTime && active ? cur : null;
     setBody('');
     run(() => addComment(ep.id, ver.id, t, text));
   };
@@ -701,7 +689,7 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
     else if (r?.error) setErr(r.error);
   };
 
-  const total = dur || ver?.duration_sec || 0;
+  const total = dur;
   const isCurrent = ver && track.current_version_id === ver.id;
 
   return (
@@ -778,20 +766,7 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
           </div>
 
           <div className="player">
-            <audio
-              ref={audioRef}
-              src={src || undefined}
-              preload="metadata"
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              onEnded={() => {
-                setPlaying(false);
-                onEnded?.();
-              }}
-              onTimeUpdate={(e) => setCur(e.currentTarget.currentTime)}
-              onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDur(e.currentTarget.duration)}
-            />
-            <button type="button" className="pbtn" onClick={toggle} disabled={!src} aria-label={playing ? 'Pausar' : 'Tocar'}>
+            <button type="button" className="pbtn" onClick={toggle} disabled={!r2} aria-label={playing ? 'Pausar' : 'Tocar'}>
               <Icon name={playing ? 'pause' : 'play'} size={22} />
             </button>
             <div className="pbar">
@@ -803,7 +778,7 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
                 peaks={peaks}
                 cur={cur}
                 total={total}
-                disabled={!src}
+                disabled={!r2}
                 onSeek={(t) => seek(t)}
                 comments={verComments.filter((c) => c.time_sec !== null)}
                 onPick={(c) => seek(c.time_sec, true)}
@@ -910,12 +885,12 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
         <div className="comments">
           <h3>Comentários da v{ver.number}</h3>
           <form className="cform" onSubmit={submitComment}>
-            <input value={body} onChange={(e) => setBody(e.target.value)} placeholder={withTime && src ? `Comentar em ${fmtTime(cur)}…` : 'Escreva um comentário…'} maxLength={500} aria-label="Comentário" />
+            <input value={body} onChange={(e) => setBody(e.target.value)} placeholder={withTime && active ? `Comentar em ${fmtTime(cur)}…` : 'Escreva um comentário…'} maxLength={500} aria-label="Comentário" />
             <button className="btn pri sm" disabled={!body.trim()}>
               Comentar
             </button>
             <label className="chk small muted">
-              <input type="checkbox" checked={withTime} onChange={(e) => setWithTime(e.target.checked)} disabled={!src} />
+              <input type="checkbox" checked={withTime} onChange={(e) => setWithTime(e.target.checked)} disabled={!active} />
               Marcar o momento da música
             </label>
           </form>
@@ -924,7 +899,7 @@ function TrackPanel({ ep, track, versions, ver, pickVersion, comments, me, team,
               {verComments.map((c) => (
                 <li key={c.id} className={c.done ? 'done' : ''}>
                   {c.time_sec !== null ? (
-                    <button type="button" className="tchip" onClick={() => seek(c.time_sec, true)} disabled={!src} title="Ir para este momento">
+                    <button type="button" className="tchip" onClick={() => seek(c.time_sec, true)} disabled={!r2} title="Ir para este momento">
                       {fmtTime(c.time_sec)}
                     </button>
                   ) : (

@@ -1,4 +1,5 @@
 import Shell from '@/components/shell';
+import PlayerProvider from '@/components/player-provider';
 import { requireProfile } from '@/lib/auth';
 
 export default async function AppLayout({ children }) {
@@ -11,5 +12,9 @@ export default async function AppLayout({ children }) {
     color: profile.color,
     avatar_url: profile.avatar_url,
   };
-  return <Shell profile={p}>{children}</Shell>;
+  return (
+    <PlayerProvider>
+      <Shell profile={p}>{children}</Shell>
+    </PlayerProvider>
+  );
 }
