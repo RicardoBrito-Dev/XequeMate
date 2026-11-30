@@ -135,13 +135,20 @@ export function ReferralHours({ hours }) {
   const [state, action, pending] = useActionState(saveReferralHours, null);
   return (
     <form action={action} className="refhours">
-      <label htmlFor="rf-h">Bônus de indicação</label>
-      <input id="rf-h" name="hours" type="number" min="0" max="100" step="1" inputMode="numeric" defaultValue={hours ?? 2} />
-      <span className="muted small">horas de gravação para quem indica, quando o indicado paga pela 1ª vez</span>
-      <button className="btn sm" disabled={pending}>
-        {pending ? 'Salvando…' : state?.ok ? 'Salvo ✓' : 'Salvar'}
-      </button>
-      {state?.error ? <span className="err small">{state.error}</span> : null}
+      <div className="rh-text">
+        <b>Bônus de indicação</b>
+        <span className="muted small">Horas de gravação que quem indica ganha quando o indicado paga pela primeira vez.</span>
+      </div>
+      <div className="rh-ctl">
+        <label className="numbox">
+          <input name="hours" type="number" min="0" max="100" step="1" inputMode="numeric" defaultValue={hours ?? 2} aria-label="Horas de bônus de indicação" />
+          <span>horas</span>
+        </label>
+        <button className="btn sm" disabled={pending}>
+          {pending ? 'Salvando…' : state?.ok ? 'Salvo ✓' : 'Salvar'}
+        </button>
+      </div>
+      {state?.error ? <p className="err small rh-err">{state.error}</p> : null}
     </form>
   );
 }
