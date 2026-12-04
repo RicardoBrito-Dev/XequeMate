@@ -15,6 +15,7 @@ const NAV = {
     ['/pessoas', 'Pessoas', 'pessoas'],
     ['/servicos', 'Serviços', 'servicos'],
     ['/financeiro', 'Financeiro', 'financeiro'],
+    ['/relatorios', 'Relatórios', 'relatorios'],
     ['/configuracoes', 'Ajustes', 'config'],
     ['/perfil', 'Meu perfil', 'perfil'],
   ],

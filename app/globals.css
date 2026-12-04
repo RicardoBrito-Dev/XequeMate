@@ -1849,3 +1849,28 @@ body.has-player main.pub { padding-bottom: 130px; }
 .numbox input::-webkit-outer-spin-button, .numbox input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .numbox span { padding: 0 12px 0 4px; color: var(--muted); font-size: 13px; }
 .rh-err { flex-basis: 100%; }
+
+/* ---------- relatórios ---------- */
+.rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.rchart { display: flex; align-items: flex-end; gap: 10px; height: 240px; padding-top: 8px; }
+.rcol { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.rplot { flex: 1; width: 100%; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+.rcol .rbar { width: min(56px, 80%); min-height: 3px; display: flex; flex-direction: column; border-radius: 6px 6px 2px 2px; overflow: hidden; flex: none; }
+.rcol .rbar i { display: block; min-height: 0; }
+.rv { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.rl { font-size: 13px; text-transform: capitalize; }
+.rlegend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.rlegend i, .rchart i.k1, .rchart i.k2 { display: inline-block; }
+.rlegend i { width: 10px; height: 10px; border-radius: 3px; margin-left: 8px; }
+i.k1 { background: var(--accent); }
+i.k2 { background: color-mix(in srgb, var(--accent) 30%, var(--surface2)); }
+.rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.rk-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.rk-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-bar { height: 6px; border-radius: 4px; background: var(--surface2); margin: 6px 0 3px; overflow: hidden; }
+.rk-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.rstats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
+.rstats div { display: flex; flex-direction: column; gap: 3px; }
+.rstats dt { color: var(--muted); font-size: 13px; }
+.rstats dd { margin: 0; font-family: var(--f-mono); font-weight: 600; }
+@media (max-width: 700px) { .rv { font-size: 9px; } .rchart { gap: 6px; } .rgrid { grid-template-columns: 1fr; } }

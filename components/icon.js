@@ -37,6 +37,7 @@ const PATHS = {
       <path d="M6 12h.01M18 12h.01" />
     </>
   ),
+  relatorios: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   eps: (
     <>
       <path d="M9 18V5l11-2v13" />
