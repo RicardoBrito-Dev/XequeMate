@@ -3,6 +3,9 @@
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/icon';
+import ModalButton from '@/components/modal';
+import { pixPayload } from '@/lib/pix';
+import { brl } from '@/lib/dates';
 import { savePix, setPayment } from '@/lib/actions/financeiro';
 import { setPurchasePayment, quitarComPacote } from '@/lib/actions/pacotes';
 
@@ -171,5 +174,90 @@ export function UsePackage({ bookingId, options }) {
       </button>
       {err ? <span className="err small">{err}</span> : null}
     </span>
+  );
+}
+
+// Cobrança avulsa: o admin gera o QR / copia e cola de um valor para mostrar ou mandar a quem vai pagar
+export function ChargeModal({ cfg, className = 'btn pri', children }) {
+  return (
+    <ModalButton label={children} title="Gerar cobrança Pix" className={className}>
+      {(close) => <ChargeForm cfg={cfg} close={close} />}
+    </ModalButton>
+  );
+}
+
+function ChargeForm({ cfg, close }) {
+  const [amount, setAmount] = useState('');
+  const [who, setWho] = useState('');
+  const [qr, setQr] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [err, setErr] = useState('');
+
+  const value = Math.round(Number(String(amount).replace(/\./g, '').replace(',', '.')) * 100) / 100;
+  const ok = Number.isFinite(value) && value > 0 && value < 1000000;
+  const payload = ok && cfg?.pix_key ? pixPayload({ key: cfg.pix_key, name: cfg.pix_name, city: cfg.pix_city, amount: value }) : '';
+
+  useEffect(() => {
+    if (!payload) {
+      setQr('');
+      return;
+    }
+    let live = true;
+    import('qrcode')
+      .then((m) => (m.default || m).toDataURL(payload, { margin: 1, width: 260, errorCorrectionLevel: 'M' }))
+      .then((u) => live && setQr(u))
+      .catch(() => live && setErr('Não consegui desenhar o QR Code. Use o copia e cola.'));
+    return () => {
+      live = false;
+    };
+  }, [payload]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(payload);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setErr('Não consegui copiar. Selecione o código e copie à mão.');
+    }
+  };
+  const text = `Pix para ${cfg?.pix_name || 'o estúdio'}${who ? ` (${who})` : ''}: ${brl(value)}\n\nCopia e cola:\n${payload}`;
+
+  if (!cfg?.pix_key) return <p className="muted small">Cadastre a chave Pix primeiro (botão Configurar Pix).</p>;
+  return (
+    <div className="form">
+      <div className="field">
+        <label htmlFor="ch-val">Valor (R$)</label>
+        <input id="ch-val" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" autoFocus />
+      </div>
+      <div className="field">
+        <label htmlFor="ch-who">Para quem (opcional)</label>
+        <input id="ch-who" value={who} onChange={(e) => setWho(e.target.value)} placeholder="Nome do artista" maxLength={60} />
+      </div>
+      {payload ? (
+        <div className="pixbox full">
+          <div className="pix-qr">{qr ? <img src={qr} alt="QR Code do Pix" width="200" height="200" /> : <span className="muted small">Gerando QR Code…</span>}</div>
+          <div className="pix-info">
+            <b>{brl(value)}</b>
+            <span className="muted small">Mostre o QR na tela ou mande o copia e cola. Quando o dinheiro cair na sua conta, é só conferir.</span>
+            <textarea readOnly rows={3} value={payload} onFocus={(e) => e.target.select()} aria-label="Pix copia e cola" />
+            <div className="row-actions">
+              <button type="button" className="btn sm" onClick={copy}>
+                {copied ? 'Copiado!' : 'Copiar código'}
+              </button>
+              <a className="btn sm" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+                Mandar no WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {err ? <p className="err full">{err}</p> : null}
+      <div className="mact full">
+        <button type="button" className="btn ghost" onClick={close}>
+          Fechar
+        </button>
+      </div>
+    </div>
   );
 }

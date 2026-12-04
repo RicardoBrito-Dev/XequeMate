@@ -3,7 +3,7 @@ import PageTop from '@/components/page-top';
 import { requireProfile } from '@/lib/auth';
 import { BOOKING_SELECT } from '@/lib/queries';
 import { MESF, brl, fmtDay, monthEnd, monthStart, pad, todaySP } from '@/lib/dates';
-import { MonthSelect, PayAction, PixModal, PurchaseAction, UsePackage } from './controls';
+import { ChargeModal, MonthSelect, PayAction, PixModal, PurchaseAction, UsePackage } from './controls';
 import { CupomModal, CupomRow, ReferralHours } from './cupons';
 import Icon from '@/components/icon';
 
@@ -101,6 +101,7 @@ export default async function FinanceiroPage({ searchParams }) {
   return (
     <>
       <PageTop title="Financeiro" subtitle="Sessões com pagamento por Pix">
+        <ChargeModal cfg={cfg}>Gerar cobrança Pix</ChargeModal>
         <PixModal cfg={cfg}>Configurar Pix</PixModal>
         <MonthSelect value={mes} options={monthOptions(today)} />
       </PageTop>
