@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { getJson, peaksKey, r2Ready, signedGetUrl } from '@/lib/r2';
+import { getJson, peaksKey, previewKey, r2Ready, signedGetUrl } from '@/lib/r2';
 import { fmtDay } from '@/lib/dates';
 import PlayerProvider from '@/components/player-provider';
 import Listener from './listener';
@@ -37,7 +37,7 @@ export default async function SharePage({ params }) {
         title: t.title,
         duration: t.duration,
         peaks: Array.isArray(peaks) ? peaks : null,
-        url: signedGetUrl(t.key, { expires: 10800 }),
+        url: signedGetUrl(t.preview > 0 ? previewKey(t.key) : t.key, { expires: 10800 }),
         download: ep.allow_download ? signedGetUrl(t.key, { expires: 10800, download: `${base}.${e}` }) : '',
       };
     })

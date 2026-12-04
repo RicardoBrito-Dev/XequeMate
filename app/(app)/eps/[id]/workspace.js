@@ -10,6 +10,7 @@ import Credits from './credits';
 import Launch, { ITEMS, launchProgress } from './launch';
 import Files from './files';
 import Delivery, { deliveryChecks } from './delivery';
+import { decodeAudio, needsPreview, uploadPreview } from '@/lib/mp3';
 import {
   addComment,
   addTrack,
@@ -68,7 +69,7 @@ function readDuration(file) {
   });
 }
 
-export default function Workspace({ ep, tracks: serverTracks, versions, comments, credits = [], checklist = [], extrasMissing = false, delivery = { data: {}, trackData: {}, missing: true }, me, team, r2, coverUrl }) {
+export default function Workspace({ ep, tracks: serverTracks, versions, comments, credits = [], checklist = [], extrasMissing = false, delivery = { data: {}, trackData: {}, missing: true }, previews = {}, previewsMissing = true, me, team, r2, coverUrl }) {
   const [tracks, setTracks] = useState(serverTracks);
   const [selId, setSelId] = useState(null); // null = lista de faixas
   const [tab, setTab] = useState('faixas');
@@ -271,7 +272,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
         }}
       />
 
-      {tab === 'arquivos' ? <Files tracks={tracks} versions={versions} r2={r2} /> : null}
+      {tab === 'arquivos' ? <Files tracks={tracks} versions={versions} r2={r2} previews={previews} previewsMissing={previewsMissing} /> : null}
       {tab === 'creditos' ? <Credits ep={ep} tracks={tracks} credits={credits} run={run} missing={extrasMissing} /> : null}
       {tab === 'entrega' ? (
         <Delivery ep={ep} tracks={tracks} versions={versions} credits={credits} data={delivery.data} trackData={delivery.trackData} r2={r2} coverUrl={coverUrl} missing={delivery.missing} locked={false} />
@@ -457,26 +458,23 @@ const PEAK_MAX = 150 * 1024 * 1024;
 
 // Resume o áudio em ~240 picos (0 a 100) para desenhar a forma de onda
 async function peaksFromBuffer(ab) {
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  const ctx = new Ctx();
-  try {
-    const buf = await ctx.decodeAudioData(ab);
-    const n = 240;
-    const chans = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i));
-    const out = [];
-    for (let i = 0; i < n; i += 1) {
-      const a = Math.floor((i * buf.length) / n);
-      const b = Math.floor(((i + 1) * buf.length) / n);
-      const step = Math.max(1, Math.floor((b - a) / 500));
-      let m = 0;
-      for (const d of chans) for (let j = a; j < b; j += step) m = Math.max(m, Math.abs(d[j]));
-      out.push(m);
-    }
-    const mx = Math.max(...out) || 1;
-    return out.map((v) => Math.round(Math.pow(v / mx, 0.85) * 100));
-  } finally {
-    ctx.close?.();
+  return peaksFromAudioBuffer(await decodeAudio(ab));
+}
+
+function peaksFromAudioBuffer(buf) {
+  const n = 240;
+  const chans = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i));
+  const out = [];
+  for (let i = 0; i < n; i += 1) {
+    const a = Math.floor((i * buf.length) / n);
+    const b = Math.floor(((i + 1) * buf.length) / n);
+    const step = Math.max(1, Math.floor((b - a) / 500));
+    let m = 0;
+    for (const d of chans) for (let j = a; j < b; j += step) m = Math.max(m, Math.abs(d[j]));
+    out.push(m);
   }
+  const mx = Math.max(...out) || 1;
+  return out.map((v) => Math.round(Math.pow(v / mx, 0.85) * 100));
 }
 
 // Envia o arquivo direto ao R2 e registra como nova versão da faixa
@@ -498,8 +496,17 @@ async function sendAudio(trackId, file, { label = '', notes = '' } = {}, onPhase
   if (r.error) throw new Error(r.error);
   if (file.size <= PEAK_MAX) {
     try {
-      onPhase('Gerando a onda…', 100);
-      await saveWaveform(r.id, await peaksFromBuffer(await file.arrayBuffer()));
+      onPhase('Analisando o áudio…', 100);
+      const buf = await decodeAudio(await file.arrayBuffer());
+      await saveWaveform(r.id, peaksFromAudioBuffer(buf));
+      if (needsPreview(file.name, file.size)) {
+        try {
+          onPhase('Criando a prévia MP3…', 100);
+          await uploadPreview(r.id, buf);
+        } catch (e) {
+          console.error('[prévia]', e?.message);
+        }
+      }
     } catch {
       /* sem onda: o player gera depois */
     }

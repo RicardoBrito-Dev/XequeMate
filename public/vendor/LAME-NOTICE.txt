@@ -1,0 +1,2 @@
+lame.min.js is lamejs (https://github.com/zhuker/lamejs), a JavaScript port of LAME (https://lame.sourceforge.net), licensed under the LGPL.
+It is used unmodified, as a separate file, to create MP3 previews in the browser.

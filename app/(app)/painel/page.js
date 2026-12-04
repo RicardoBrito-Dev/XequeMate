@@ -65,6 +65,35 @@ function EventRow({ e, showArtist, today }) {
   );
 }
 
+const FREE_BYTES = 10 * 1024 ** 3; // plano grátis do R2: 10 GB
+function fmtBytes(b) {
+  return b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1).replace('.', ',')} GB` : `${Math.max(1, Math.round(b / 1024 ** 2))} MB`;
+}
+
+// Quanto do armazenamento de áudio (R2) já foi usado
+async function StorageNote({ supabase }) {
+  let res = await supabase.from('track_versions').select('size_bytes, preview_size').limit(50000);
+  if (res.error) res = await supabase.from('track_versions').select('size_bytes').limit(50000);
+  if (res.error) return null;
+  const bytes = (res.data || []).reduce((s, v) => s + Number(v.size_bytes || 0) + Number(v.preview_size || 0), 0);
+  const pct = (bytes / FREE_BYTES) * 100;
+  const warn = pct >= 80;
+  return (
+    <div className={`note storage ${warn ? 'warn' : ''}`}>
+      <div className="storage-row">
+        <span>
+          Armazenamento de áudio: <b>{fmtBytes(bytes)}</b> de {fmtBytes(FREE_BYTES)} grátis no R2
+        </span>
+        <span className="mono muted">{Math.min(999, Math.round(pct))}%</span>
+      </div>
+      <div className="meter">
+        <i style={{ width: `${Math.min(pct, 100)}%` }} />
+      </div>
+      {warn ? <span className="small">Perto do limite grátis. O excedente custa cerca de US$ 0,015 por GB ao mês. Apague versões antigas que não precisa mais.</span> : null}
+    </div>
+  );
+}
+
 async function TeamPanel({ supabase, profile, today, dateLine }) {
   const admin = profile.role === 'admin';
   const ms = monthStart(today);
@@ -100,6 +129,8 @@ async function TeamPanel({ supabase, profile, today, dateLine }) {
           Nova sessão
         </Link>
       </PageTop>
+
+      {admin ? <StorageNote supabase={supabase} /> : null}
 
       <section className="kpis">
         {admin ? (

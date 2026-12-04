@@ -1949,3 +1949,6 @@ i.k2 { background: color-mix(in srgb, var(--accent) 30%, var(--surface2)); }
 }
 .check-list li:has(.iconbtn) { display: flex; align-items: center; gap: 8px; }
 .check-list li:has(.iconbtn) .ck { flex: 1; min-width: 0; }
+
+.storage { display: flex; flex-direction: column; gap: 8px; }
+.storage-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
