@@ -214,6 +214,11 @@ export default async function FinanceiroPage({ searchParams }) {
                             Cobrar
                           </ChargeModal>
                         ) : null}
+                        {l.p.pay_status === 'pago' ? (
+                          <Link href={`/financeiro/recibo/pacote/${l.p.id}`} className="btn ghost sm">
+                            Recibo
+                          </Link>
+                        ) : null}
                         <PurchaseAction id={l.p.id} status={l.p.pay_status} />
                       </td>
                     </tr>
@@ -243,6 +248,11 @@ export default async function FinanceiroPage({ searchParams }) {
                               <ChargeModal cfg={pixCfg} className="btn sm pri" title="Cobrar com Pix" amount={money(net(l.b))} who={nameOf(l.b.artist)} target={{ kind: 'booking', id: l.b.id }}>
                                 Cobrar
                               </ChargeModal>
+                            ) : null}
+                            {l.b.pay_status === 'pago' ? (
+                              <Link href={`/financeiro/recibo/sessao/${l.b.id}`} className="btn ghost sm">
+                                Recibo
+                              </Link>
                             ) : null}
                             <PayAction id={l.b.id} status={l.b.pay_status} />
                             <UsePackage bookingId={l.b.id} options={(credits.get(l.b.artist?.id) || []).filter((c) => c.left >= l.b.duration)} />
