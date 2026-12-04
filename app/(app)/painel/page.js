@@ -203,10 +203,11 @@ async function TeamPanel({ supabase, profile, today, dateLine }) {
 
 async function ArtistPanel({ supabase, profile, today, dateLine }) {
   const ms = monthStart(today);
-  const [{ data: upcoming }, { data: month }, { data: events }] = await Promise.all([
+  const [{ data: upcoming }, { data: month }, { data: events }, { count: toSign }] = await Promise.all([
     supabase.from('bookings').select(BOOKING_SELECT).eq('artist_id', profile.id).neq('status', 'cancelado').gte('date', today).order('date').order('start_hour').limit(8),
     supabase.from('bookings').select('duration, price, date').eq('artist_id', profile.id).eq('status', 'confirmado').gte('date', ms).lte('date', monthEnd(today)),
     supabase.from('events').select(EVENT_SELECT).eq('artist_id', profile.id).gte('date', today).order('date').order('time', { nullsFirst: true }).limit(5),
+    supabase.from('documents').select('id', { count: 'exact', head: true }).eq('artist_id', profile.id).eq('status', 'enviado'),
   ]);
   const list = upcoming || [];
   const next = list[0];
@@ -222,6 +223,12 @@ async function ArtistPanel({ supabase, profile, today, dateLine }) {
           Pedir horário
         </Link>
       </PageTop>
+
+      {toSign ? (
+        <Link href="/documentos" className="note">
+          Você tem {toSign} {toSign === 1 ? 'documento' : 'documentos'} para ler e assinar →
+        </Link>
+      ) : null}
 
       <section className="kpis">
         <div className="card kpi span2">

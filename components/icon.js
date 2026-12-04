@@ -37,6 +37,7 @@ const PATHS = {
       <path d="M6 12h.01M18 12h.01" />
     </>
   ),
+  documentos: <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5" />,
   relatorios: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   eps: (
     <>
