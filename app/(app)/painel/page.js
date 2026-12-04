@@ -2,7 +2,7 @@ import Link from 'next/link';
 import PageTop from '@/components/page-top';
 import Icon from '@/components/icon';
 import { requireProfile } from '@/lib/auth';
-import { BOOKING_SELECT, EVENT_SELECT } from '@/lib/queries';
+import { BOOKING_SELECT, EVENT_SELECT, guestify } from '@/lib/queries';
 import { approveBooking, rejectBooking } from '@/lib/actions/agenda';
 import { approveChange, rejectChange } from '@/lib/actions/alteracoes';
 import { DOW, MESF, addDays, brl, daysBetween, dowIndex, fmtDay, hrs, monthEnd, monthStart, parseDay, todaySP, weekOffset, weekStart } from '@/lib/dates';
@@ -142,7 +142,7 @@ async function TeamPanel({ supabase, profile, today, dateLine }) {
   const ws = weekStart(today);
   const we = addDays(ws, 6);
 
-  const [{ data: cfg }, { data: month }, { data: pending }, { data: upcoming }, { count: artistCount }, { data: shows }] = await Promise.all([
+  const [{ data: cfg }, { data: month }, { data: pendingRaw }, { data: upcomingRaw }, { count: artistCount }, { data: shows }] = await Promise.all([
     supabase.from('settings').select('open_hour, close_hour').single(),
     supabase.from('bookings').select('date, duration, price, status, engineer_id').gte('date', ms).lte('date', me).eq('status', 'confirmado'),
     supabase.from('bookings').select(BOOKING_SELECT).eq('status', 'pendente').gte('date', today).order('date').order('start_hour').limit(8),
@@ -150,6 +150,9 @@ async function TeamPanel({ supabase, profile, today, dateLine }) {
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'artist').eq('active', true),
     supabase.from('events').select(EVENT_SELECT).eq('kind', 'Show').gte('date', today).order('date').order('time', { nullsFirst: true }).limit(6),
   ]);
+
+  const pending = (pendingRaw || []).map(guestify);
+  const upcoming = (upcomingRaw || []).map(guestify);
 
   // Pedidos de alteração de horário feitos pelos artistas (some se a migração 0016 ainda não rodou)
   const reqRes = await supabase

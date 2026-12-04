@@ -8,6 +8,7 @@ export default function BookingForm({ team, artists, staff, services, date, star
   const [state, action, pending] = useActionState(createBooking, null);
   const [serviceId, setServiceId] = useState(services[0]?.id || '');
   const [duration, setDuration] = useState(2);
+  const [who, setWho] = useState('');
 
   const svc = services.find((s) => s.id === serviceId);
   const total = (Number(svc?.price_per_hour) || 0) * duration;
@@ -19,7 +20,7 @@ export default function BookingForm({ team, artists, staff, services, date, star
       {team ? (
         <div className="field full">
           <label htmlFor="bf-artist">Artista</label>
-          <select id="bf-artist" name="artist_id" required defaultValue="">
+          <select id="bf-artist" name="artist_id" required value={who} onChange={(e) => setWho(e.target.value)}>
             <option value="" disabled>
               Escolha o artista
             </option>
@@ -28,7 +29,15 @@ export default function BookingForm({ team, artists, staff, services, date, star
                 {a.stage_name || a.name}
               </option>
             ))}
+            <option value="__guest">Outra pessoa (sem cadastro)…</option>
           </select>
+        </div>
+      ) : null}
+
+      {team && who === '__guest' ? (
+        <div className="field full">
+          <label htmlFor="bf-guest">Nome do artista ou cliente</label>
+          <input id="bf-guest" name="guest_name" maxLength={80} placeholder="Ex.: MC Fulano" required autoFocus />
         </div>
       ) : null}
 

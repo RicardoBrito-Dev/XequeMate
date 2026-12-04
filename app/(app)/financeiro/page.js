@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import PageTop from '@/components/page-top';
 import { requireProfile } from '@/lib/auth';
-import { BOOKING_SELECT } from '@/lib/queries';
+import { BOOKING_SELECT, guestify } from '@/lib/queries';
 import { MESF, brl, fmtDay, monthEnd, monthStart, pad, todaySP } from '@/lib/dates';
 import { ChargeModal, MonthSelect, PayAction, PixModal, PurchaseAction, UsePackage } from './controls';
 import { CupomModal, CupomRow, ReferralHours } from './cupons';
@@ -72,8 +72,8 @@ export default async function FinanceiroPage({ searchParams }) {
   }
 
   const cfg = cfgRes.data || {};
-  const rows = monthRes.data || [];
-  const pending = pendRes.data || [];
+  const rows = (monthRes.data || []).map(guestify);
+  const pending = (pendRes.data || []).map(guestify);
   const purchases = hasPacotes ? purRes.data || [] : [];
   const pendPur = hasPacotes ? pendPurRes.data || [] : [];
   const coupons = hasPacotes ? couponRes.data || [] : [];

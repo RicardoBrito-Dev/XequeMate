@@ -8,7 +8,7 @@ import NewSession, { NewLink } from './new-session';
 import CalWrap from './cal-wrap';
 import { requireProfile, isTeam } from '@/lib/auth';
 import StatusPill from '@/components/status-pill';
-import { BOOKING_SELECT } from '@/lib/queries';
+import { BOOKING_SELECT, guestify } from '@/lib/queries';
 import { approveBooking, cancelBooking, rescheduleBooking, setEngineer } from '@/lib/actions/agenda';
 import { requestChange, withdrawChange } from '@/lib/actions/alteracoes';
 import { DOW, MES, addDays, brl, fmtDay, hrs, isDay, nowHourSP, pad, parseDay, todaySP, weekStart } from '@/lib/dates';
@@ -54,7 +54,7 @@ export default async function AgendaPage({ searchParams }) {
     services = (sv.data || []).filter((x) => !x.unit || x.unit === 'hora');
     artists = ar.data || [];
     staff = st.data || [];
-    blocks = (data || []).map((b) => ({ ...b, own: true }));
+    blocks = (data || []).map((b) => ({ ...guestify(b), own: true }));
   } else {
     const [{ data: c }, { data: mine }, { data: busy }, sv] = await Promise.all([
       cfgQuery,
@@ -87,7 +87,8 @@ export default async function AgendaPage({ searchParams }) {
   // Janela de detalhes
   let detailModal = null;
   if (sp.sessao) {
-    const { data: b } = await supabase.from('bookings').select(BOOKING_SELECT).eq('id', String(sp.sessao)).maybeSingle();
+    const { data: rawB } = await supabase.from('bookings').select(BOOKING_SELECT).eq('id', String(sp.sessao)).maybeSingle();
+    const b = guestify(rawB);
     if (b) {
       const detailHref = `${base}&sessao=${b.id}`;
       const confirming = sp.cancelar === '1';

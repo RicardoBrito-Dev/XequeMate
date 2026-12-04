@@ -53,7 +53,7 @@ export default async function RelatoriosPage({ searchParams }) {
   const from = `${months[0].key}-01`;
   const to = monthEnd(today);
 
-  const SESS = 'id, date, start_hour, duration, status, price, service_name, artist_id, pay_status, discount, coupon:coupons(code), artist:profiles!bookings_artist_id_fkey(id, name, stage_name, color)';
+  const SESS = 'id, date, start_hour, duration, status, price, service_name, artist_id, guest_name, pay_status, discount, coupon:coupons(code), artist:profiles!bookings_artist_id_fkey(id, name, stage_name, color)';
   const SESS_OLD = 'id, date, start_hour, duration, status, price, service_name, artist_id, pay_status, artist:profiles!bookings_artist_id_fkey(id, name, stage_name, color)';
   const range = (q) => q.gte('date', from).lte('date', to).in('status', ['confirmado', 'cancelado']).order('date').limit(5000);
   let sRes = await range(supabase.from('bookings').select(SESS));
@@ -81,7 +81,7 @@ export default async function RelatoriosPage({ searchParams }) {
   }
 
   const all = sRes.data || [];
-  const sessions = all.filter((b) => b.status === 'confirmado');
+  const sessions = all.filter((b) => b.status === 'confirmado').map((b) => (!b.artist && b.guest_name ? { ...b, artist: { name: b.guest_name }, artist_id: `g:${b.guest_name.toLowerCase()}` } : b));
   const cancelled = all.length - sessions.length;
   const buys = (pRes.data || []).filter((p) => p.source === 'compra');
   const bonus = (pRes.data || []).filter((p) => p.source === 'indicacao');
