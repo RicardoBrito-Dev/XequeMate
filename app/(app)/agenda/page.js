@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import PageTop from '@/components/page-top';
-import Modal from '@/components/modal';
+import Modal from '@/components/page-modal';
 import Avatar from '@/components/avatar';
 import Icon from '@/components/icon';
 import AgendaTabs from '@/components/agenda-tabs';
