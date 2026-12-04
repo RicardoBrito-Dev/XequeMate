@@ -178,17 +178,26 @@ export function UsePackage({ bookingId, options }) {
 }
 
 // Cobrança avulsa: o admin gera o QR / copia e cola de um valor para mostrar ou mandar a quem vai pagar
-export function ChargeModal({ cfg, className = 'btn pri', children }) {
+// `target` ({ kind: 'booking' | 'purchase', id }) liga a cobrança a uma linha: o valor já vem preenchido e
+// depois de receber dá para marcar como pago ali mesmo.
+export function ChargeModal({ cfg, className = 'btn pri', children, amount = '', who = '', target = null, title = 'Gerar cobrança Pix' }) {
   return (
-    <ModalButton label={children} title="Gerar cobrança Pix" className={className}>
-      {(close) => <ChargeForm cfg={cfg} close={close} />}
+    <ModalButton label={children} title={title} className={className}>
+      {(close) => <ChargeForm cfg={cfg} close={close} presetAmount={amount} presetWho={who} target={target} />}
     </ModalButton>
   );
 }
 
-function ChargeForm({ cfg, close }) {
-  const [amount, setAmount] = useState('');
-  const [who, setWho] = useState('');
+function ChargeForm({ cfg, close, presetAmount, presetWho, target }) {
+  const [amount, setAmount] = useState(presetAmount);
+  const [who, setWho] = useState(presetWho);
+  const [paying, startPay] = useTransition();
+  const markPaid = () =>
+    startPay(async () => {
+      const r = target.kind === 'purchase' ? await setPurchasePayment(target.id, 'pago') : await setPayment(target.id, 'pago');
+      if (r?.error) setErr(r.error);
+      else close();
+    });
   const [qr, setQr] = useState('');
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState('');
@@ -228,7 +237,7 @@ function ChargeForm({ cfg, close }) {
     <div className="form">
       <div className="field">
         <label htmlFor="ch-val">Valor (R$)</label>
-        <input id="ch-val" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" autoFocus />
+        <input id="ch-val" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" autoFocus={!presetAmount} readOnly={Boolean(target)} />
       </div>
       <div className="field">
         <label htmlFor="ch-who">Para quem (opcional)</label>
@@ -245,6 +254,11 @@ function ChargeForm({ cfg, close }) {
               <button type="button" className="btn sm" onClick={copy}>
                 {copied ? 'Copiado!' : 'Copiar código'}
               </button>
+              {target ? (
+                <button type="button" className="btn sm ok" disabled={paying} onClick={markPaid}>
+                  {paying ? 'Salvando…' : 'Já recebi, marcar pago'}
+                </button>
+              ) : null}
               <a className="btn sm" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
                 Mandar no WhatsApp
               </a>

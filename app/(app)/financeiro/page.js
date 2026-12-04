@@ -95,6 +95,8 @@ export default async function FinanceiroPage({ searchParams }) {
     ...purchases.map((p) => ({ kind: 'p', key: `p${p.id}`, date: (p.created_at || '').slice(0, 10), p })),
   ].sort((x, y) => x.date.localeCompare(y.date));
   const toReceive = total - received;
+  const pixCfg = { pix_key: cfg.pix_key, pix_name: cfg.pix_name, pix_city: cfg.pix_city };
+  const money = (v) => Number(v).toFixed(2).replace('.', ',');
   const hours = rows.reduce((s, b) => s + b.duration, 0);
   const pct = total ? Math.round((received / total) * 100) : 0;
 
@@ -207,6 +209,11 @@ export default async function FinanceiroPage({ searchParams }) {
                         {l.p.pay_status === 'pago' ? <span className="pill ok">Pago</span> : l.p.pay_status === 'informado' ? <span className="pill warn">Aguardando confirmação</span> : <span className="pill bad">Em aberto</span>}
                       </td>
                       <td className="r c-act">
+                        {l.p.pay_status !== 'pago' && net(l.p) > 0 ? (
+                          <ChargeModal cfg={pixCfg} className="btn sm pri" title="Cobrar com Pix" amount={money(net(l.p))} who={nameOf(l.p.artist)} target={{ kind: 'purchase', id: l.p.id }}>
+                            Cobrar
+                          </ChargeModal>
+                        ) : null}
                         <PurchaseAction id={l.p.id} status={l.p.pay_status} />
                       </td>
                     </tr>
@@ -232,6 +239,11 @@ export default async function FinanceiroPage({ searchParams }) {
                           <PayAction id={l.b.id} status="pago" />
                         ) : (
                           <>
+                            {l.b.pay_status !== 'pago' && net(l.b) > 0 ? (
+                              <ChargeModal cfg={pixCfg} className="btn sm pri" title="Cobrar com Pix" amount={money(net(l.b))} who={nameOf(l.b.artist)} target={{ kind: 'booking', id: l.b.id }}>
+                                Cobrar
+                              </ChargeModal>
+                            ) : null}
                             <PayAction id={l.b.id} status={l.b.pay_status} />
                             <UsePackage bookingId={l.b.id} options={(credits.get(l.b.artist?.id) || []).filter((c) => c.left >= l.b.duration)} />
                           </>
