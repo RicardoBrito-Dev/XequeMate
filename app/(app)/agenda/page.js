@@ -9,7 +9,7 @@ import CalWrap from './cal-wrap';
 import { requireProfile, isTeam } from '@/lib/auth';
 import StatusPill from '@/components/status-pill';
 import { BOOKING_SELECT } from '@/lib/queries';
-import { approveBooking, cancelBooking, setEngineer } from '@/lib/actions/agenda';
+import { approveBooking, cancelBooking, rescheduleBooking, setEngineer } from '@/lib/actions/agenda';
 import { DOW, MES, addDays, brl, fmtDay, hrs, isDay, nowHourSP, pad, parseDay, todaySP, weekStart } from '@/lib/dates';
 
 export const metadata = { title: 'Agenda' };
@@ -88,6 +88,7 @@ export default async function AgendaPage({ searchParams }) {
       const detailHref = `${base}&sessao=${b.id}`;
       const confirming = sp.cancelar === '1';
       const canCancel = b.status !== 'cancelado' && (team || b.date >= today);
+      const rescheduling = sp.reagendar === '1' && team && b.status !== 'cancelado';
       let staff = [];
       if (team) {
         const { data } = await supabase.from('profiles').select('id, name').in('role', ['admin', 'staff']).eq('active', true).order('name');
@@ -146,6 +147,43 @@ export default async function AgendaPage({ searchParams }) {
             </form>
           ) : null}
 
+          {rescheduling ? (
+            <form action={rescheduleBooking} className="form resched">
+              <input type="hidden" name="id" value={b.id} />
+              <input type="hidden" name="back" value={base} />
+              <div className="field">
+                <label htmlFor="rs-date">Nova data</label>
+                <input id="rs-date" type="date" name="date" defaultValue={b.date} required />
+              </div>
+              <div className="field">
+                <label htmlFor="rs-start">Início</label>
+                <select id="rs-start" name="start_hour" defaultValue={String(b.start_hour)}>
+                  {hours.map((h) => (
+                    <option key={h} value={h}>
+                      {pad(h)}:00
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="rs-dur">Duração</label>
+                <select id="rs-dur" name="duration" defaultValue={String(b.duration)}>
+                  {[1, 2, 3, 4, 5, 6, 8].map((h) => (
+                    <option key={h} value={h}>
+                      {h} hora{h > 1 ? 's' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="mact full">
+                <Link href={detailHref} className="btn ghost" scroll={false}>
+                  Voltar
+                </Link>
+                <button className="btn pri">Salvar novo horário</button>
+              </div>
+            </form>
+          ) : null}
+
           {confirming && canCancel ? (
             <div className="confirm">
               <span>{b.status === 'pendente' && !team ? 'Retirar este pedido?' : 'Cancelar esta sessão?'}</span>
@@ -170,7 +208,12 @@ export default async function AgendaPage({ searchParams }) {
                 <button className="btn ok">Aprovar</button>
               </form>
             ) : null}
-            {canCancel && !confirming ? (
+            {team && b.status !== 'cancelado' && !rescheduling && !confirming ? (
+              <Link href={`${detailHref}&reagendar=1`} className="btn" scroll={false}>
+                Reagendar
+              </Link>
+            ) : null}
+            {canCancel && !confirming && !rescheduling ? (
               <Link href={`${detailHref}&cancelar=1`} className="btn bad" scroll={false}>
                 {b.status === 'pendente' && !team ? 'Retirar pedido' : b.status === 'pendente' ? 'Recusar' : 'Cancelar sessão'}
               </Link>

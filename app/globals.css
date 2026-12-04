@@ -2011,3 +2011,10 @@ i.k2 { background: color-mix(in srgb, var(--accent) 30%, var(--surface2)); }
 .attn-list a:hover {
   color: var(--accent);
 }
+
+/* ---------- agenda: reagendar ---------- */
+.resched {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}

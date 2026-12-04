@@ -7,6 +7,7 @@ const MESSAGES = {
   sessao_marcada: 'Sessão marcada.',
   pedido: 'Pedido enviado. O estúdio vai confirmar.',
   aprovada: 'Sessão aprovada.',
+  reagendada: 'Sessão reagendada.',
   recusada: 'Pedido recusado.',
   cancelada: 'Sessão cancelada.',
   tecnico: 'Técnico atualizado.',
