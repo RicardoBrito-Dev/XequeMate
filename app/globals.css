@@ -1983,3 +1983,31 @@ i.k2 { background: color-mix(in srgb, var(--accent) 30%, var(--surface2)); }
 .push-cats small {
   font-size: 12px;
 }
+
+/* ---------- painel: precisa de atenção ---------- */
+.attention {
+  margin-bottom: 14px;
+}
+.attn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.attn-list li + li {
+  border-top: 1px solid var(--line);
+}
+.attn-list a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 2px;
+  color: inherit;
+  text-decoration: none;
+}
+.attn-list a span:nth-child(2) {
+  flex: 1;
+}
+.attn-list a:hover {
+  color: var(--accent);
+}

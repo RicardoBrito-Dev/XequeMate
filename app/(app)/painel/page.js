@@ -94,6 +94,46 @@ async function StorageNote({ supabase }) {
   );
 }
 
+// Admin: o que está esperando uma decisão ou cobrança (some quando não há nada)
+async function AttentionNote({ supabase, today }) {
+  const head = (q) => q.then((r) => r, () => ({ count: 0, data: null, error: true }));
+  const [pix, pixPack, unpaid, docs, late] = await Promise.all([
+    head(supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('pay_status', 'informado')),
+    head(supabase.from('purchases').select('id', { count: 'exact', head: true }).eq('pay_status', 'informado')),
+    head(supabase.from('bookings').select('price').eq('status', 'confirmado').eq('pay_status', 'aberto').lt('date', today).gt('price', 0).limit(1000)),
+    head(supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'enviado')),
+    head(supabase.from('projects').select('id', { count: 'exact', head: true }).neq('stage', 'concluido').lt('due_date', today)),
+  ]);
+  const n = (r) => (r?.error ? 0 : r?.count || 0);
+  const unpaidRows = unpaid?.error ? [] : unpaid?.data || [];
+  const unpaidSum = unpaidRows.reduce((t, b) => t + Number(b.price), 0);
+  const items = [
+    { n: n(pix) + n(pixPack), href: '/financeiro', text: 'Pix informado para você conferir', tone: 'warn' },
+    { n: unpaidRows.length, href: '/financeiro', text: `sessões já feitas sem pagamento (${brl(unpaidSum)})`, tone: 'warn' },
+    { n: n(docs), href: '/documentos', text: 'documentos esperando assinatura' },
+    { n: n(late), href: '/projetos', text: 'projetos com prazo vencido', tone: 'warn' },
+  ].filter((i) => i.n > 0);
+  if (!items.length) return null;
+  return (
+    <section className="card attention">
+      <div className="card-h">
+        <h2>Precisa de atenção</h2>
+      </div>
+      <ul className="attn-list">
+        {items.map((i) => (
+          <li key={i.text}>
+            <Link href={i.href}>
+              <span className={`pill ${i.tone || ''}`}>{i.n}</span>
+              <span>{i.text}</span>
+              <Icon name="right" size={16} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 async function TeamPanel({ supabase, profile, today, dateLine }) {
   const admin = profile.role === 'admin';
   const ms = monthStart(today);
@@ -130,6 +170,7 @@ async function TeamPanel({ supabase, profile, today, dateLine }) {
         </Link>
       </PageTop>
 
+      {admin ? <AttentionNote supabase={supabase} today={today} /> : null}
       {admin ? <StorageNote supabase={supabase} /> : null}
 
       <section className="kpis">
