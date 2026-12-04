@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/icon';
 import ModalButton from '@/components/modal';
 import { pixPayload } from '@/lib/pix';
-import { brl } from '@/lib/dates';
+const cents = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 import { savePix, setPayment } from '@/lib/actions/financeiro';
 import { setPurchasePayment, quitarComPacote } from '@/lib/actions/pacotes';
 
@@ -230,7 +230,7 @@ function ChargeForm({ cfg, close, presetAmount, presetWho, target }) {
       setErr('Não consegui copiar. Selecione o código e copie à mão.');
     }
   };
-  const text = `Pix para ${cfg?.pix_name || 'o estúdio'}${who ? ` (${who})` : ''}: ${brl(value)}\n\nCopia e cola:\n${payload}`;
+  const text = `Pix para ${cfg?.pix_name || 'o estúdio'}${who ? ` (${who})` : ''}: ${cents(value)}\n\nCopia e cola:\n${payload}`;
 
   if (!cfg?.pix_key) return <p className="muted small">Cadastre a chave Pix primeiro (botão Configurar Pix).</p>;
   return (
@@ -247,7 +247,7 @@ function ChargeForm({ cfg, close, presetAmount, presetWho, target }) {
         <div className="pixbox full">
           <div className="pix-qr">{qr ? <img src={qr} alt="QR Code do Pix" width="200" height="200" /> : <span className="muted small">Gerando QR Code…</span>}</div>
           <div className="pix-info">
-            <b>{brl(value)}</b>
+            <b>{cents(value)}</b>
             <span className="muted small">Mostre o QR na tela ou mande o copia e cola. Quando o dinheiro cair na sua conta, é só conferir.</span>
             <textarea readOnly rows={3} value={payload} onFocus={(e) => e.target.select()} aria-label="Pix copia e cola" />
             <div className="row-actions">
