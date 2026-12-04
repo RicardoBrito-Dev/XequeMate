@@ -23,6 +23,7 @@ const MESSAGES = {
   alteracao_recusada: 'Pedido recusado.',
   alteracao_retirada: 'Pedido retirado.',
   casa: 'Salvo.',
+  excluida: 'Pessoa excluída.',
 };
 
 // Mostra um aviso rápido quando a URL traz ?msg=... ou ?erro=...
