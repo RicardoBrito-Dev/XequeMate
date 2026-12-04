@@ -2,7 +2,9 @@ import Link from 'next/link';
 import PageTop from '@/components/page-top';
 import ProfileView from '@/components/profile-view';
 import Icon from '@/components/icon';
+import PushSettings from '@/components/push-settings';
 import { requireProfile } from '@/lib/auth';
+import { vapidPublicKey } from '@/lib/push';
 
 export const metadata = { title: 'Meu perfil' };
 
@@ -27,6 +29,7 @@ export default async function MeuPerfilPage() {
           </Link>
         }
       />
+      <PushSettings publicKey={vapidPublicKey()} off={profile.push_off || []} />
       <section className="card account">
         <div>
           <b>Conta</b>

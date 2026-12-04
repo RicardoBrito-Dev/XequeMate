@@ -1961,3 +1961,25 @@ i.k2 { background: color-mix(in srgb, var(--accent) 30%, var(--surface2)); }
 .install-t svg { vertical-align: -2px; }
 .install-a { display: flex; flex-direction: column; gap: 6px; flex: none; }
 @media (max-width: 520px) { .install { flex-wrap: wrap; } .install-a { flex-direction: row; width: 100%; justify-content: flex-end; } }
+
+/* ---------- avisos no celular (perfil) ---------- */
+.push-card {
+  display: grid;
+  gap: 14px;
+}
+.push-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.push-cats {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.push-cats small {
+  font-size: 12px;
+}

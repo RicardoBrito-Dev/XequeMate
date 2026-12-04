@@ -41,7 +41,7 @@ Faça na ordem. Leva uns 30 minutos.
 3. Abra o arquivo `supabase/migrations/0001_login_perfis_agenda.sql` deste projeto, copie **tudo**, cole no editor e clique em **Run**.
    - Deve aparecer *Success. No rows returned*.
    - Rode **uma vez só**.
-   - Depois rode do mesmo jeito os arquivos `0002_agenda_artistas.sql` (agenda dos artistas) `0003_eps.sql` (EPs) `0004_donos_podem_ser_equipe.sql` (admin e equipe também podem ter EPs e compromissos) `0005_capa_do_ep.sql` (capa do EP) `0006_servicos.sql` (aba Serviços) `0007_compartilhar.sql` (link para compartilhar o EP) `0008_creditos_lancamento.sql` (créditos e checklist de lançamento) `0009_financeiro_pix.sql` (Financeiro e Pix) `0010_pacotes_cupons_indicacao.sql` (pacotes, cupons e indicação) `0011_documentos.sql` (documentos e contratos) `0012_entrega_isrc.sql` (ISRC, UPC e entrega do EP) `0013_projetos.sql` (projetos) e `0014_previa_mp3.sql` (prévia em MP3). Sempre na ordem, cada um uma vez.
+   - Depois rode do mesmo jeito os arquivos `0002_agenda_artistas.sql` (agenda dos artistas) `0003_eps.sql` (EPs) `0004_donos_podem_ser_equipe.sql` (admin e equipe também podem ter EPs e compromissos) `0005_capa_do_ep.sql` (capa do EP) `0006_servicos.sql` (aba Serviços) `0007_compartilhar.sql` (link para compartilhar o EP) `0008_creditos_lancamento.sql` (créditos e checklist de lançamento) `0009_financeiro_pix.sql` (Financeiro e Pix) `0010_pacotes_cupons_indicacao.sql` (pacotes, cupons e indicação) `0011_documentos.sql` (documentos e contratos) `0012_entrega_isrc.sql` (ISRC, UPC e entrega do EP) `0013_projetos.sql` (projetos) `0014_previa_mp3.sql` (prévia em MP3) e `0015_avisos_push.sql` (avisos no celular). Sempre na ordem, cada um uma vez.
 4. Vá em **Authentication › Sign In / Providers** e **desligue** a opção **Allow new users to sign up**. Assim só entra quem você convidar. Deixe o provedor **Email** ligado.
 5. Vá em **Project Settings › API Keys** (em alguns projetos: **Settings › API**) e anote:
    - **Project URL** (fica em Settings › Data API ou no topo da página de API);
@@ -66,6 +66,7 @@ Faça na ordem. Leva uns 30 minutos.
    | `NEXT_PUBLIC_SUPABASE_URL` | a Project URL do Supabase |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | a chave pública (anon ou publishable) |
    | `SUPABASE_SERVICE_ROLE_KEY` | a chave secreta (service_role ou secret) |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | (opcional) avisos no celular: par de chaves VAPID e um `mailto:` seu. Sem elas o app funciona, só não envia avisos |
    | `NEXT_PUBLIC_SITE_URL` | deixe para o passo 4 |
 
    Para o áudio dos EPs (Cloudflare R2), cadastre também `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_BUCKET`. Veja a seção "Áudio dos EPs (Cloudflare R2)" mais abaixo.
