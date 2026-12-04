@@ -9,6 +9,7 @@ import ShareButton from './share';
 import Credits from './credits';
 import Launch, { ITEMS, launchProgress } from './launch';
 import Files from './files';
+import Delivery, { deliveryChecks } from './delivery';
 import {
   addComment,
   addTrack,
@@ -67,7 +68,7 @@ function readDuration(file) {
   });
 }
 
-export default function Workspace({ ep, tracks: serverTracks, versions, comments, credits = [], checklist = [], extrasMissing = false, me, team, r2, coverUrl }) {
+export default function Workspace({ ep, tracks: serverTracks, versions, comments, credits = [], checklist = [], extrasMissing = false, delivery = { data: {}, trackData: {}, missing: true }, me, team, r2, coverUrl }) {
   const [tracks, setTracks] = useState(serverTracks);
   const [selId, setSelId] = useState(null); // null = lista de faixas
   const [tab, setTab] = useState('faixas');
@@ -181,7 +182,9 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
     hasDate: Boolean(ep.release_date),
     tracks: tracks.length,
     tracksWithCredits: tracks.filter((t) => credits.some((c) => c.track_id === t.id)).length,
+    hasIsrcUpc: !delivery.missing && tracks.length > 0 && Boolean(delivery.data.upc) && tracks.every((t) => delivery.trackData[t.id]?.isrc),
   };
+  const deliveryDone = delivery.missing ? 0 : deliveryChecks({ ep, tracks, versions, credits, data: delivery.data, trackData: delivery.trackData }).filter((c) => c.ok).length;
 
   const totalDur = tracks.reduce((s, t) => {
     const v = versOf(t.id).find((x) => x.id === t.current_version_id);
@@ -246,6 +249,7 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
           ['faixas', 'Faixas', String(tracks.length)],
           ['arquivos', 'Arquivos', String(versions.length)],
           ['creditos', 'Créditos', `${ctx.tracksWithCredits}/${tracks.length}`],
+          ['entrega', 'Entrega', delivery.missing ? '—' : `${deliveryDone}/8`],
           ['lancamento', 'Lançamento', `${launchProgress(ctx, checklist)}/${ITEMS.length}`],
         ].map(([k, label, n]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -269,6 +273,9 @@ export default function Workspace({ ep, tracks: serverTracks, versions, comments
 
       {tab === 'arquivos' ? <Files tracks={tracks} versions={versions} r2={r2} /> : null}
       {tab === 'creditos' ? <Credits ep={ep} tracks={tracks} credits={credits} run={run} missing={extrasMissing} /> : null}
+      {tab === 'entrega' ? (
+        <Delivery ep={ep} tracks={tracks} versions={versions} credits={credits} data={delivery.data} trackData={delivery.trackData} r2={r2} coverUrl={coverUrl} missing={delivery.missing} locked={false} />
+      ) : null}
       {tab === 'lancamento' ? <Launch ep={ep} ctx={ctx} checklist={checklist} run={run} missing={extrasMissing} /> : null}
 
       {tab === 'faixas' && track ? (

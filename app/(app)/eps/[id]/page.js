@@ -13,7 +13,7 @@ export default async function EpPage({ params }) {
   if (!UUID.test(id)) notFound();
   const { supabase, profile } = await requireProfile();
 
-  const [epRes, tracksRes, versRes, comRes, credRes, chkRes] = await Promise.all([
+  const [epRes, tracksRes, versRes, comRes, credRes, chkRes, dEp, dTr] = await Promise.all([
     supabase.from('eps').select('id, title, kind, status, release_date, notes, cover_key, artist_id, artist:profiles!eps_artist_id_fkey(id, name, stage_name, color, avatar_url)').eq('id', id).maybeSingle(),
     supabase.from('tracks').select('id, title, position, current_version_id').eq('ep_id', id).order('position'),
     supabase
@@ -28,7 +28,12 @@ export default async function EpPage({ params }) {
       .order('created_at'),
     supabase.from('track_credits').select('id, track_id, role, name, split, created_at').eq('ep_id', id).order('created_at'),
     supabase.from('ep_checklist').select('item, done').eq('ep_id', id),
+    supabase.from('eps').select('upc, label, genre, language, copyright_owner, copyright_year').eq('id', id).maybeSingle(),
+    supabase.from('tracks').select('id, isrc, explicit').eq('ep_id', id),
   ]);
+  // dados de entrega vêm da migração 0012
+  const deliveryMissing = Boolean(dEp.error || dTr.error);
+  const trackData = Object.fromEntries((dTr.data || []).map((t) => [t.id, t]));
   // créditos e checklist vêm da migração 0008: sem ela, o resto da página continua funcionando
   const extrasMissing = Boolean(credRes.error || chkRes.error);
 
@@ -54,6 +59,7 @@ export default async function EpPage({ params }) {
         credits={credRes.data || []}
         checklist={chkRes.data || []}
         extrasMissing={extrasMissing}
+        delivery={{ data: dEp.data || {}, trackData, missing: deliveryMissing }}
         me={{ id: profile.id, role: profile.role }}
         team={isTeam(profile)}
         r2={r2Ready()}

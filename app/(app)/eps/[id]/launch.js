@@ -11,7 +11,7 @@ export const ITEMS = [
   { key: 'capa', label: 'Capa finalizada', auto: (c) => c.hasCover, hint: 'Marca sozinho quando o EP tem capa' },
   { key: 'creditos', label: 'Créditos preenchidos', auto: (c) => c.tracks > 0 && c.tracksWithCredits >= c.tracks, hint: 'Marca sozinho quando toda faixa tem crédito' },
   { key: 'splits', label: 'Divisão dos direitos combinada' },
-  { key: 'isrc', label: 'ISRC e código de barras (UPC) gerados' },
+  { key: 'isrc', label: 'ISRC e código de barras (UPC) cadastrados', auto: (c) => c.hasIsrcUpc, hint: 'Marca sozinho quando a aba Entrega tem UPC e ISRC de todas as faixas' },
   { key: 'distribuidora', label: 'Enviado à distribuidora' },
   { key: 'data', label: 'Data de lançamento definida', auto: (c) => c.hasDate, hint: 'Marca sozinho quando o EP tem data' },
   { key: 'divulgacao', label: 'Plano de divulgação pronto' },
