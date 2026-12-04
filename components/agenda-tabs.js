@@ -10,6 +10,9 @@ export default function AgendaTabs({ active, team }) {
       <Link href="/agenda/artistas" role="tab" aria-selected={active === 'artistas'} className={active === 'artistas' ? 'on' : ''}>
         {team ? 'Agenda dos artistas' : 'Minha agenda'}
       </Link>
+      <Link href="/agenda/fixos" role="tab" aria-selected={active === 'fixos'} className={active === 'fixos' ? 'on' : ''}>
+        Horários fixos
+      </Link>
     </div>
   );
 }

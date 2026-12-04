@@ -47,7 +47,7 @@ const ROLE_LABEL = { admin: 'Admin', staff: 'Equipe', artist: 'Artista' };
 
 export default function Shell({ profile, children }) {
   const path = usePathname();
-  const items = NAV[profile.role] || NAV.artist;
+  const items = (NAV[profile.role] || NAV.artist).filter(([href]) => !(profile.house && profile.role === 'artist' && href === '/pagamentos'));
   const isOn = (href) => path === href || path.startsWith(href + '/');
   // No celular só 4 abas cabem na barra de baixo; as outras ficam no "Mais"
   const MAIN = 4;

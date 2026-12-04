@@ -16,6 +16,13 @@ const MESSAGES = {
   acesso: 'Acesso atualizado.',
   config: 'Configurações salvas.',
   servico: 'Serviço salvo.',
+  fixo_salvo: 'Horário fixo salvo. As sessões das próximas semanas já estão na agenda.',
+  fixo_removido: 'Horário fixo removido e as próximas sessões foram canceladas.',
+  alteracao_enviada: 'Pedido enviado. O estúdio vai responder.',
+  alteracao_aprovada: 'Alteração aprovada. A sessão foi para o novo horário.',
+  alteracao_recusada: 'Pedido recusado.',
+  alteracao_retirada: 'Pedido retirado.',
+  casa: 'Salvo.',
 };
 
 // Mostra um aviso rápido quando a URL traz ?msg=... ou ?erro=...

@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { envProblems, supabaseAnonKey, supabaseUrl } from '@/lib/env';
 
 // Páginas que abrem sem login
-const PUBLIC_PATHS = ['/login', '/esqueci-senha', '/auth/', '/s/'];
+const PUBLIC_PATHS = ['/login', '/esqueci-senha', '/auth/', '/s/', '/api/cron/'];
 
 // Cabeçalhos internos: só o middleware escreve neles (os que vierem de fora são apagados)
 const UID_HEADER = 'x-xm-uid';

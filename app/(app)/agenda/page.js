@@ -10,6 +10,7 @@ import { requireProfile, isTeam } from '@/lib/auth';
 import StatusPill from '@/components/status-pill';
 import { BOOKING_SELECT } from '@/lib/queries';
 import { approveBooking, cancelBooking, rescheduleBooking, setEngineer } from '@/lib/actions/agenda';
+import { requestChange, withdrawChange } from '@/lib/actions/alteracoes';
 import { DOW, MES, addDays, brl, fmtDay, hrs, isDay, nowHourSP, pad, parseDay, todaySP, weekStart } from '@/lib/dates';
 
 export const metadata = { title: 'Agenda' };
@@ -26,6 +27,9 @@ export default async function AgendaPage({ searchParams }) {
   const we = addDays(ws, 6);
   const days = Array.from({ length: 7 }, (_, i) => addDays(ws, i));
   const base = `/agenda?semana=${week}`;
+
+  // Horários fixos: garante que as próximas semanas estão criadas (só a equipe; não faz nada se não houver)
+  if (team) await supabase.rpc('generate_recurring', { p_weeks: 4 }).then(() => null, () => null);
 
   // Tudo de uma vez: configurações, sessões da semana e os dados da janela "Nova sessão"
   const cfgQuery = supabase.from('settings').select('open_hour, close_hour').single();
@@ -89,6 +93,12 @@ export default async function AgendaPage({ searchParams }) {
       const confirming = sp.cancelar === '1';
       const canCancel = b.status !== 'cancelado' && (team || b.date >= today);
       const rescheduling = sp.reagendar === '1' && team && b.status !== 'cancelado';
+      const asking = sp.alterar === '1' && !team && b.status === 'confirmado' && b.date >= today;
+      let myReq = null;
+      if (!team && b.status === 'confirmado') {
+        const { data: rq } = await supabase.from('booking_requests').select('id, new_date, new_start, new_duration').eq('booking_id', b.id).eq('status', 'pendente').maybeSingle();
+        myReq = rq || null;
+      }
       let staff = [];
       if (team) {
         const { data } = await supabase.from('profiles').select('id, name').in('role', ['admin', 'staff']).eq('active', true).order('name');
@@ -144,6 +154,60 @@ export default async function AgendaPage({ searchParams }) {
                 ))}
               </select>
               <button className="btn sm">Salvar</button>
+            </form>
+          ) : null}
+
+          {myReq ? (
+            <div className="confirm">
+              <span>
+                Pedido de alteração enviado: {fmtDay(myReq.new_date)} · <span className="mono">{hrs(myReq.new_start, myReq.new_duration)}</span>. Esperando o estúdio responder.
+              </span>
+              <form action={withdrawChange}>
+                <input type="hidden" name="request_id" value={myReq.id} />
+                <input type="hidden" name="back" value={detailHref} />
+                <button className="btn ghost sm">Retirar pedido</button>
+              </form>
+            </div>
+          ) : null}
+
+          {asking && !myReq ? (
+            <form action={requestChange} className="form resched">
+              <input type="hidden" name="id" value={b.id} />
+              <input type="hidden" name="back" value={base} />
+              <div className="field">
+                <label htmlFor="rq-date">Nova data</label>
+                <input id="rq-date" type="date" name="date" defaultValue={b.date} min={today} required />
+              </div>
+              <div className="field">
+                <label htmlFor="rq-start">Início</label>
+                <select id="rq-start" name="start_hour" defaultValue={String(b.start_hour)}>
+                  {hours.map((h) => (
+                    <option key={h} value={h}>
+                      {pad(h)}:00
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="rq-dur">Duração</label>
+                <select id="rq-dur" name="duration" defaultValue={String(b.duration)}>
+                  {[1, 2, 3, 4, 5, 6, 8].map((h) => (
+                    <option key={h} value={h}>
+                      {h} hora{h > 1 ? 's' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field full">
+                <label htmlFor="rq-note">Motivo (opcional)</label>
+                <input id="rq-note" name="note" maxLength={300} placeholder="Ex.: tenho um show nesse dia" />
+              </div>
+              <div className="mact full">
+                <Link href={detailHref} className="btn ghost" scroll={false}>
+                  Voltar
+                </Link>
+                <button className="btn pri">Enviar pedido</button>
+              </div>
             </form>
           ) : null}
 
@@ -213,7 +277,12 @@ export default async function AgendaPage({ searchParams }) {
                 Reagendar
               </Link>
             ) : null}
-            {canCancel && !confirming && !rescheduling ? (
+            {!team && b.status === 'confirmado' && b.date >= today && !myReq && !asking && !confirming ? (
+              <Link href={`${detailHref}&alterar=1`} className="btn" scroll={false}>
+                Pedir alteração
+              </Link>
+            ) : null}
+            {canCancel && !confirming && !rescheduling && !asking ? (
               <Link href={`${detailHref}&cancelar=1`} className="btn bad" scroll={false}>
                 {b.status === 'pendente' && !team ? 'Retirar pedido' : b.status === 'pendente' ? 'Recusar' : 'Cancelar sessão'}
               </Link>

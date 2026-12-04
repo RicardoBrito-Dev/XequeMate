@@ -4,6 +4,7 @@ import Icon from '@/components/icon';
 import { requireProfile } from '@/lib/auth';
 import { BOOKING_SELECT, EVENT_SELECT } from '@/lib/queries';
 import { approveBooking, rejectBooking } from '@/lib/actions/agenda';
+import { approveChange, rejectChange } from '@/lib/actions/alteracoes';
 import { DOW, MESF, addDays, brl, daysBetween, dowIndex, fmtDay, hrs, monthEnd, monthStart, parseDay, todaySP, weekOffset, weekStart } from '@/lib/dates';
 
 export const metadata = { title: 'Painel' };
@@ -150,6 +151,16 @@ async function TeamPanel({ supabase, profile, today, dateLine }) {
     supabase.from('events').select(EVENT_SELECT).eq('kind', 'Show').gte('date', today).order('date').order('time', { nullsFirst: true }).limit(6),
   ]);
 
+  // Pedidos de alteração de horário feitos pelos artistas (some se a migração 0016 ainda não rodou)
+  const reqRes = await supabase
+    .from('booking_requests')
+    .select('id, new_date, new_start, new_duration, note, booking:bookings!booking_requests_booking_id_fkey(date, start_hour, duration, service_name), artist:profiles!booking_requests_artist_id_fkey(name, stage_name)')
+    .eq('status', 'pendente')
+    .order('created_at')
+    .limit(10)
+    .then((r) => r, () => ({ data: [] }));
+  const changes = reqRes.error ? [] : reqRes.data || [];
+
   const rows = month || [];
   const revenue = rows.filter((b) => b.date <= today).reduce((s, b) => s + Number(b.price), 0);
   const booked = rows.reduce((s, b) => s + Number(b.price), 0);
@@ -208,6 +219,40 @@ async function TeamPanel({ supabase, profile, today, dateLine }) {
           <span className="s">{admin ? 'com acesso ao app' : 'sessões confirmadas'}</span>
         </div>
       </section>
+
+      {changes.length ? (
+        <section className="card stack">
+          <div className="card-h">
+            <h2>Pedidos de alteração</h2>
+            <span className="pill warn">{changes.length}</span>
+          </div>
+          <ul className="slot-list">
+            {changes.map((c) => (
+              <li key={c.id}>
+                <div>
+                  <b>{c.artist?.stage_name || c.artist?.name || 'Artista'}</b>
+                  <span className="muted small">
+                    {c.booking ? `${fmtDay(c.booking.date)} · ${hrs(c.booking.start_hour, c.booking.duration)}` : 'Sessão'} → {fmtDay(c.new_date)} · {hrs(c.new_start, c.new_duration)}
+                    {c.note ? ` · ${c.note}` : ''}
+                  </span>
+                </div>
+                <div className="row-actions">
+                  <form action={approveChange}>
+                    <input type="hidden" name="request_id" value={c.id} />
+                    <input type="hidden" name="back" value="/painel" />
+                    <button className="btn ok sm">Aprovar</button>
+                  </form>
+                  <form action={rejectChange}>
+                    <input type="hidden" name="request_id" value={c.id} />
+                    <input type="hidden" name="back" value="/painel" />
+                    <button className="btn ghost sm">Recusar</button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="two">
         <div className="card">

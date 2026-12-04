@@ -43,7 +43,7 @@ export default async function FinanceiroPage({ searchParams }) {
   const nextDay = `${to}T23:59:59-03:00`;
   let [cfgRes, monthRes, pendRes, purRes, pendPurRes, creditRes, couponRes] = await Promise.all([
     supabase.from('settings').select('*').single(),
-    supabase.from('bookings').select(PAY_SELECT).eq('status', 'confirmado').gte('date', from).lte('date', to).order('date').order('start_hour'),
+    supabase.from('bookings').select(PAY_SELECT).eq('status', 'confirmado').gt('price', 0).gte('date', from).lte('date', to).order('date').order('start_hour'),
     supabase.from('bookings').select(PAY_SELECT).eq('status', 'confirmado').eq('pay_status', 'informado').order('date'),
     supabase.from('purchases').select(PUR_SELECT).eq('source', 'compra').gte('created_at', `${from}T00:00:00-03:00`).lte('created_at', nextDay).order('created_at'),
     supabase.from('purchases').select(PUR_SELECT).eq('source', 'compra').eq('pay_status', 'informado').order('created_at'),
@@ -56,7 +56,7 @@ export default async function FinanceiroPage({ searchParams }) {
     // migração 0010 ainda não rodou: usa só as colunas antigas
     const base = `${BOOKING_SELECT}, pay_status, paid_at`;
     [monthRes, pendRes] = await Promise.all([
-      supabase.from('bookings').select(base).eq('status', 'confirmado').gte('date', from).lte('date', to).order('date').order('start_hour'),
+      supabase.from('bookings').select(base).eq('status', 'confirmado').gt('price', 0).gte('date', from).lte('date', to).order('date').order('start_hour'),
       supabase.from('bookings').select(base).eq('status', 'confirmado').eq('pay_status', 'informado').order('date'),
     ]);
   }
