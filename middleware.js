@@ -95,6 +95,6 @@ li{margin:0 0 10px}code{background:#15231e;padding:2px 6px;border-radius:5px;fon
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|icon-192.png|icon-512.png|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|icon-192.png|icon-512.png|manifest.webmanifest|sw.js|vendor/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

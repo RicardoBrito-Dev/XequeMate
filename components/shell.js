@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import Icon from './icon';
 import Avatar from './avatar';
 import Flash from './flash';
+import InstallPrompt from './install-prompt';
 
 const NAV = {
   admin: [
@@ -119,6 +120,7 @@ export default function Shell({ profile, children }) {
       <Suspense fallback={null}>
         <Flash />
       </Suspense>
+      <InstallPrompt />
     </div>
   );
 }

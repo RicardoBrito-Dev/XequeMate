@@ -1952,3 +1952,12 @@ i.k2 { background: color-mix(in srgb, var(--accent) 30%, var(--surface2)); }
 
 .storage { display: flex; flex-direction: column; gap: 8px; }
 .storage-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* ---------- convite para instalar o app ---------- */
+.install { position: fixed; z-index: 60; top: 12px; left: 50%; transform: translateX(-50%); width: min(480px, calc(100vw - 24px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--line2); border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.install img { border-radius: 10px; flex: none; }
+.install-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.install-t .small { display: block; }
+.install-t svg { vertical-align: -2px; }
+.install-a { display: flex; flex-direction: column; gap: 6px; flex: none; }
+@media (max-width: 520px) { .install { flex-wrap: wrap; } .install-a { flex-direction: row; width: 100%; justify-content: flex-end; } }
